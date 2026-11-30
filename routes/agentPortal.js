@@ -82,6 +82,7 @@ router.post('/agent/staff/:id/permissions', staff.postUpdatePermissions);
 router.post('/agent/registration-requests/:id/approve', registration.postApproveClientRequest);
 router.post('/agent/registration-requests/:id/reject', registration.postRejectClientRequest);
 router.use(require('./portalSharedApi'));
+router.use(require('../middlewares/errorHandler').renderBrowserNotFound);
 router.use((_req, res) => res.status(404).json({ success: false, code: 'AGENT_ROUTE_NOT_FOUND' }));
 
 module.exports = router;

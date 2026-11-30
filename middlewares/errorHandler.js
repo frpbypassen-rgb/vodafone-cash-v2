@@ -36,8 +36,23 @@ const errorHandler = (err, req, res, next) => {
 };
 
 // معالج الصفحات غير الموجودة (404)
+const renderBrowserNotFound = (req, res, next) => {
+    const path = req.baseUrl + req.path;
+    res.vary('Accept');
+    // A browser navigation explicitly prefers HTML. Generic fetch requests,
+    // API routes and the agent portal's JSON fallback keep their existing bodies.
+    if (!['GET', 'HEAD'].includes(req.method) || req.xhr ||
+        req.accepts(['json', 'html']) !== 'html' ||
+        /\/(?:api|webhooks)(?:\/|$)/i.test(path) ||
+        /^\/(?:css|js|images|icons|uploads)(?:\/|$)/i.test(path)) return next();
+
+    const portal = path.split('/')[1].toLowerCase();
+    const homeHref = ['client', 'executor-portal', 'agent-portal'].includes(portal) ? '/' + portal : '/';
+    return res.status(404).render('not-found', { homeHref });
+};
+
 const notFoundHandler = (req, res, next) => {
     res.status(404).send('الصفحة أو المسار غير موجود (404)');
 };
 
-module.exports = { errorHandler, notFoundHandler };
+module.exports = { errorHandler, notFoundHandler, renderBrowserNotFound };

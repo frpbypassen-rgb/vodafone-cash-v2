@@ -64,7 +64,7 @@ const { initRedis, checkRedisReadiness } = require('./config/redis');
 const { distributedStateRequired } = require('./config/runtimeScale');
 const { requireAuth } = require('./middlewares/auth');
 const createRawUploadsRouter = require('./routes/rawUploads');
-const { errorHandler, notFoundHandler } = require('./middlewares/errorHandler');
+const { errorHandler, notFoundHandler, renderBrowserNotFound } = require('./middlewares/errorHandler');
 const requestLogger = require('./middlewares/requestLogger');
 const { metricsMiddleware, metricsEndpoint } = require('./middlewares/metrics');
 const {
@@ -286,6 +286,7 @@ app.use((req, res, next) => {
     next();
 });
 app.set('view engine', 'ejs');
+app.set('views', path.join(__dirname, 'views'));
 
 // Lightweight operational endpoints should not wait on sessions or tenant lookup.
 app.get('/metrics', requireOperationalAccess({ tokenEnv: 'METRICS_AUTH_TOKEN' }), metricsEndpoint);
@@ -477,6 +478,10 @@ app.use('/api/v1/mobile', require('./routes/mobileApi'));
 app.use('/api/v1/merchant', require('./routes/merchantApi'));
 
 app.use('/', require('./routes/auth'));
+// These portals have finished matching their own routes. Do not let an
+// unknown browser page fall through to the admin router's sign-in redirect.
+app.use(['/client', '/executor-portal', '/public'], renderBrowserNotFound);
+app.get('/404', renderBrowserNotFound, notFoundHandler);
 app.use('/', require('./routes/adminAliases'));
 app.use('/admin/security', require('./routes/securityAdmin'));
 app.use(enforceAdminPermissions);
@@ -515,7 +520,7 @@ if (swaggerEnabled) {
     }));
 }
 
-app.use(notFoundHandler);
+app.use(renderBrowserNotFound, notFoundHandler);
 
 if (process.env.SENTRY_DSN) {
     Sentry.setupExpressErrorHandler(app);
