@@ -1,10 +1,18 @@
-# تشغيل بيئة اختبار Merchant API
+# دليل بيئة اختبار Merchant API
+
+[تحميل نسخة PDF التوضيحية للتاجر](AhramPay-Merchant-Sandbox-Guide-AR.pdf) · [مجموعة Postman للبنك والبريد](AhramPay-Merchant-Bank-Post.postman_collection.json)
 
 ## الهدف
 
-توفير بيئة آمنة للشركة المتكاملة لاختبار `balance` و`transfer` و`status` دون أي وصول إلى أرصدة، مفاتيح، منفذين، أو رسائل الإنتاج.
+يسجّل التاجر طلبًا تجريبيًا، ويحفظ فاتورته ويتحقق من الخصم مرة واحدة. عند تعطيل التوجيه، تنتهي تجربة الربط بوصول الفاتورة بحالة `pending` وتطابق الرصيد. آخر تحقق محلي في 30 نوفمبر 2026.
 
-الرابط المخصص هو:
+| من يستخدم الدليل؟ | نقطة البداية |
+|---|---|
+| شركة أو وكيل تسلّم ملف الاختبار من الإدارة | [أول فاتورة في Postman](#first-invoice) |
+| مطوّر يريد قاعدة مؤقتة على جهازه | [التشغيل المحلي](#local-start) |
+| مسؤول يجهّز خادم الاختبار أو زر تحميل الوثيقة | [إعداد الخادم](#staging-setup) |
+
+العنوان المخصص لبيئة الاختبار المنشورة بعد إعداد DNS وTLS هو
 
 ```text
 https://sandbox-api.ahrampay.com/api/v1/merchant
@@ -14,20 +22,64 @@ https://sandbox-api.ahrampay.com/api/v1/merchant
 
 1. استخدم قاعدة MongoDB مستقلة اسمها `ahram_pay_sandbox` فقط.
 2. لا تنسخ بيانات العملاء أو الشركات أو الأرصدة من الإنتاج إلى Sandbox.
-3. يجب أن تعمل قاعدة Sandbox كـ Replica Set وأن ينجح `npm run check:mongo-transactions`.
+3. استخدم MongoDB كـ Replica Set. على خادم الاختبار حدّد ملف الإعداد صراحةً كما في قسم إعداد الخادم.
 4. تبقى خدمات WhatChimp وFirebase وTelegram ومزودي التنفيذ الخارجية معطلة.
 5. لا تسلّم مفتاح الاختبار في بريد أو مستند عام؛ يسلّم عبر قناة سرية للشركة فقط.
 
-## إعداد الخادم
+<a id="first-invoice"></a>
+
+## أول فاتورة في Postman
+
+من لوحة **الإدارة الرئيسية** افتح حساب الشركة أو الوكيل، ثم «وثائق ومفتاح الربط» ← «ملف اختبار API». يحتوي الملف المخصص على عنوان البيئة ومفتاح الاختبار. يمكن أن يختلف اسم التاجر في رد الرصيد عن الاسم التجاري على الغلاف لأن النظام ينشئ حساب اختبار مرتبطًا به.
+
+1. استورد [مجموعة البنك والبريد](AhramPay-Merchant-Bank-Post.postman_collection.json). اختر بيئة Postman مخصصة للاختبار، وضع المسار الأساسي كاملًا في `baseUrl` والمفتاح في المتغير السري المحلي `apiKey`. تستخدم المجموعة ترويسة `x-api-key`. في التشغيل المحلي يمكنك استيراد ملف البيئة الذي يصدره المشغّل.
+2. افتح **رصيد حساب الاختبار** وسجّل `data.balance`. افتح **أسعار الخدمات** وخذ السعر من `data.service_rates` للخدمة المطلوبة.
+3. لطلب بنكي جديد اضبط `bankOrderKey` بقيمة فريدة في المجموعة. أرسل أحد الأجسام أدناه إلى `POST /transfer` مع `Content-Type: application/json` وترويسة `Idempotency-Key`. لكل طلب بريدي متغير مستقل هو `postalAccountOrderKey` أو `postalCardOrderKey`.
+4. عند قبول الطلب يظهر `HTTP 200`. احفظ `data.invoice_number` مع الجسم والمفتاح. افتح **حالة آخر فاتورة اختبار**. تستخدم المجموعة `GET /status/{{invoice}}`؛ طابق `data.reference_id` ورقم الفاتورة، ثم المبلغ والحالة.
+5. اقرأ الرصيد مرة أخرى وطابق الفرق مع `data.cost_lyd` من رد الإنشاء. أعد نفس الجسم بنفس المفتاح. تعود الفاتورة نفسها مع `Idempotency-Replayed: true` ويظل الرصيد كما كان بعد الخصم الأول. تحفظ المجموعة آخر فاتورة مقبولة فقط.
+
+| تجربة مستقلة | جسم الطلب التجريبي |
+|---|---|
+| البنك الأهلي المصري بوجهة هاتف من 11 رقمًا | `{"transfer_type":"bank_account","bank_code":"nbe","target_number":"01000000000","amount":1000}` |
+| بريد حساب | `{"transfer_type":"post_account","target_number":"01000000000","amount":750}` |
+| بريد بطاقة | `{"transfer_type":"post_card","target_number":"01000000000","amount":1200}` |
+
+يقبل المسار `target_number` كنص من 11 رقمًا، و`amount` بين 100 و50,000. يحتفظ النص بالأصفار في بداية الرقم. للحساب البنكي الكامل أو IBAN أو الحساب البريدي من 15 رقمًا استخدم نموذج بوابة الشركات المخصص عند توفر بوابة تجريبية. يوضح [دليل الربط المصوّر](API-Integration-Guide-AR.md#bank-post) حقول كل طريقة.
+
+<a id="local-start"></a>
+
+## تجربة محلية على جهاز المطوّر
+
+من مجلد المشروع، استخدم Node.js 20.19 أو أحدث واعتماديات التطوير (`npm ci --include=dev` عند تجهيز نسخة جديدة). يستخدم المشغّل MongoDB 7.0.24 في مجموعة نسخ محلية مؤقتة. يحتاج التشغيل الأول إلى تنزيل برنامج MongoDB إذا كان غائبًا عن ذاكرة الجهاز.
 
 ```powershell
-cd C:\Users\Administrator\Desktop\vodafone-cash-v2
-git pull --ff-only origin main
-Copy-Item .env.staging.example .env.staging
+node scripts/startLocalMerchantSandbox.cjs
+```
+
+انتظر ظهور `LOCAL_SANDBOX_READY`. يستقبل التطبيق طلبات جهازك على `http://127.0.0.1:4587` ويبدأ حساب التاجر برصيد 50,000 دينار تجريبي. ينشئ المشغّل أسرارًا جديدة، ويسمح لاتصالات TCP الصادرة من التطبيق بالوصول إلى منفذ قاعدة الاختبار وحده. لإيقاف جلسة بدأت من الطرفية اضغط Ctrl+C. يبدأ التشغيل التالي بقاعدة جديدة ومفتاح جديد.
+
+إذا كان المنفذ مشغولًا فاختر منفذًا متاحًا، مثل `node scripts/startLocalMerchantSandbox.cjs 4691`. استخدم العنوان الظاهر في `LOCAL_SANDBOX_READY`. استورد الملف المشار إليه في `POSTMAN_ENVIRONMENT` كبيئة محلية؛ يتضمن المفتاح التجريبي فاحتفظ به على جهازك. افتح طرفية ثانية للفحص واترك طرفية المشغّل مفتوحة.
+
+لتشغيل اختبارات الخدمات الست آليًا، مرّر مسار ملف البيئة الظاهر عند التشغيل مكان المثال التالي.
+
+```powershell
+node scripts/verifyLocalMerchantSandbox.cjs "C:\path\to\local.postman_environment.json"
+```
+
+يُنشئ الفحص ست فواتير تجريبية في كل تشغيل ناجح. يطابق قيمة الخصم مع سعر الخدمة، ويستعلم عن كل فاتورة، ويعيد الطلب بالمفتاح نفسه، ويفحص الرصيد بعد رفض جسم مختلف بالمفتاح نفسه. تبقى الفواتير في حالة `pending` لأن التوجيه للمنفذين معطّل. إثبات اكتمال تسوية لدى بنك أو تسليم Webhook إلى تاجر خارجي يحتاج اختبارًا منفصلًا.
+
+<a id="staging-setup"></a>
+
+## إعداد الخادم
+
+نفّذ هذه الخطوات من نسخة كود مستقلة خصصتها للاختبار وبإعدادات تشغيل خاصة بها.
+
+```powershell
+if (!(Test-Path .env.staging)) { Copy-Item .env.staging.example .env.staging }
 notepad .env.staging
 ```
 
-أنشئ أربعة أسرار مختلفة قبل التشغيل:
+أنشئ خمسة أسرار مختلفة قبل التشغيل.
 
 ```powershell
 1..5 | ForEach-Object { node -e "console.log(require('crypto').randomBytes(48).toString('hex'))" }
@@ -35,12 +87,18 @@ notepad .env.staging
 
 ضع القيم في `.env.staging`، وأهمها `MONGO_URI` لقاعدة الاختبار فقط و`PUBLIC_APP_URL=https://sandbox-api.ahrampay.com`.
 
-شغّل البيئة:
+من طرفية مستقلة خاصة بالاختبار، تحقق من أن متغيرات الاتصال الموروثة تخص الاختبار؛ المتغير `MONGO_URI` المعرّف في الطرفية له الأولوية على الملف في فحص المعاملات. استخدم الأمر التالي من مجلد نسخة الاختبار وتابع بعد ظهور `Read-only transaction probe: PASSED`.
+
+```powershell
+node scripts/checkMongoTransactionSupport.js .env.staging
+```
+
+شغّل عملية PM2 المخصصة لهذا الملف، ثم افحص `/health/ready` محليًا.
 
 ```powershell
 pm2 start ecosystem.config.js --only Ahram_Staging_API --env staging
-pm2 save
-pm2 status
+pm2 describe Ahram_Staging_API
+Invoke-RestMethod http://127.0.0.1:3100/health/ready | Select-Object status,startupReady
 ```
 
 ## قاعدة بيانات Sandbox
@@ -58,9 +116,15 @@ mongodb://sandbox-db-1:27017/ahram_pay_sandbox?replicaSet=rs0
 3. اضبط الـ reverse proxy لتمرير النطاق إلى `http://127.0.0.1:3100` فقط.
 4. لا تفتح المنفذ `3100` للإنترنت مباشرة؛ وصول الإنترنت يكون عبر HTTPS فقط.
 
-## إنشاء شركة الاختبار ومفتاح API
+### ربط زر «ملف اختبار API» ببيئة الاختبار
 
-بعد تشغيل الخدمة، من الخادم:
+في إعدادات تطبيق **الإدارة الذي يصدر الملف** حدّد `SANDBOX_API_URL` كأصل HTTPS فقط، مثل `https://sandbox-api.ahrampay.com`، دون إلحاق `/api/v1/merchant`. حدّد `SANDBOX_MONGO_URI` لقاعدة `ahram_pay_sandbox` على مثيل مستقل عن قاعدة التطبيق. يقبل الفحص HTTP على loopback للتطوير المحلي. استخدم `SANDBOX_TENANT_SLUG` المطابق لـ `DEFAULT_TENANT_SLUG` في خدمة الاختبار (الافتراضي في الإعداد التجريبي `ahram-sandbox`).
+
+عند أول تصدير من الإدارة يُنشأ حساب اختبار مرتبط بالشركة أو الوكيل؛ يعيد التصدير استخدامه ويحفظ رصيده. يحدد `SANDBOX_DEFAULT_MERCHANT_BALANCE` رصيد الإنشاء (الافتراضي 50,000 دينار). للملف مفتاح تجريبي خاص؛ سلّمه عبر قناة سرية. مصادر الأعطال عند تحميل الملف هي إعداد العنوان أو القاعدة، الاتصال بـ MongoDB، أو توفر متصفح طباعة PDF على خادم الإدارة.
+
+## إنشاء حساب مستقل من سطر الأوامر
+
+هذا الخيار ينشئ تاجرًا مستقلًا بالاسم في قاعدة الاختبار. يتولى زر الإدارة تهيئة الحساب المرتبط بشركة أو وكيل. من طرفية خادم الاختبار الخاصة بهذه البيئة شغّل الأمر التالي.
 
 ```powershell
 $env:DOTENV_CONFIG_PATH = ".env.staging"
@@ -68,16 +132,31 @@ $env:NODE_ENV = "staging"
 node scripts/seedStagingMerchant.js --name "اسم الشركة" --balance 50000
 ```
 
-يعرض الأمر مفتاح API مرة واحدة. لتدويره لاحقاً:
+يعرض الأمر مفتاح API عند إنشاء الحساب. يطبَّق الرصيد الافتتاحي عند الإنشاء فقط. تكرار التهيئة يحفظ الرصيد، ويمكن تدوير المفتاح بالأمر التالي. استخدم التدوير أيضًا لإصدار مفتاح صالح لحساب اختبار قديم كانت صلاحية API فيه مغلقة.
 
 ```powershell
-node scripts/seedStagingMerchant.js --name "اسم الشركة" --balance 50000 --rotate-key
+node scripts/seedStagingMerchant.js --name "اسم الشركة" --rotate-key
 ```
 
-## اختبار الاستلام
+## التحقق على بيئة الاختبار المنشورة
 
 ```powershell
-curl.exe -sS "https://sandbox-api.ahrampay.com/api/v1/merchant/balance" -H "x-api-key: TEST_KEY"
+$base = 'https://sandbox-api.ahrampay.com/api/v1/merchant'
+Invoke-RestMethod "$base/balance" -Headers @{ 'x-api-key' = $env:SANDBOX_MERCHANT_KEY }
+Invoke-RestMethod "$base/rates" -Headers @{ 'x-api-key' = $env:SANDBOX_MERCHANT_KEY }
 ```
 
-بعد نجاح `/balance` يمكن للشركة اختبار `POST /transfer` و`GET /status/{reference_id}` وفق [وثيقة التكامل](API-Integration-Guide-AR.md). لا يمنح Sandbox أي بيانات أو رصيد حقيقي.
+استخدم العنوان المعتمد للحساب ووفّر `SANDBOX_MERCHANT_KEY` من مخزن أسرار الاختبار قبل تشغيل المثال. بعد نجاح القراءتين أكمل تجربة الفاتورة في Postman.
+
+## نتيجة التحقق المحلي وحدوده
+
+في 30 نوفمبر 2026 شُغّل التطبيق على منفذ محلي مستقل مع MongoDB مؤقتة. أنشأ الفحص فاتورة لكل من `bank_account` و`post_account` و`post_card` و`vodafone` و`sefa_niger` و`bankak_sudan`. طابقت الاستعلامات الفواتير الست وحالة `pending`، وأعاد تكرار كل طلب الفاتورة نفسها. انتقل الرصيد من **50,000.000** إلى **48,967.017** دينارًا تجريبيًا. هذه قيم جلسة الاختبار، وتتغير مع المبالغ والأسعار.
+
+| طلب الفحص | الاستجابة المرصودة |
+|---|---|
+| مفتاح غير صالح عند طلب الرصيد | `401` |
+| رقم مستفيد غير صالح | `400` |
+| الاستعلام عن فاتورة غير موجودة | `404` |
+| نفس المفتاح مع مبلغ مختلف | `409` دون خصم إضافي |
+
+شمل التحقق HTTP والتطبيق وقاعدة بيانات الاختبار. لم يشمل النطاق المنشور أو تسوية بنك أو تسليم Webhook خارجي أو إرسال إيصال. راجع [عزل خدمات staging](operations/staging-isolation.md) عند تجهيز اختبار منفصل للتسليم.

@@ -1,14 +1,17 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
+<% const generalGuide = typeof publicGuide !== 'undefined' && publicGuide === true; %>
+<% const sandboxGuide = environment.isSandbox && !generalGuide; %>
 <head>
     <meta charset="UTF-8">
+    <title><%= sandboxGuide ? 'دليل تجربة التحويل في بيئة الاختبار' : 'دليل ربط التاجر' %> | الأهرام Pay</title>
     <style>
         @page { size: A4; margin: 0; }
         * { box-sizing: border-box; }
-        body { margin: 0; color: #17212b; background: #f4f7f9; font-family: Arial, Tahoma, sans-serif; font-size: 11px; line-height: 1.7; }
+        body { margin: 0; color: #203744; background: white; font-family: Tahoma, Arial, sans-serif; font-size: 12px; line-height: 1.65; }
         .page { min-height: 277mm; padding: 14mm 14mm 12mm; background: #ffffff; page-break-after: always; }
         .page:last-child { page-break-after: auto; }
-        .brand-line { height: 5px; width: 100%; background: linear-gradient(90deg, #00a6a6 0%, #14546a 50%, #101828 100%); margin-bottom: 8mm; }
+        .brand-line { height: 4px; background: linear-gradient(90deg, #dba967 0 9%, #13867b 9% 37%, #173d4c 37%); margin-bottom: 7mm; }
         .cover { min-height: 249mm; display: flex; flex-direction: column; }
         .cover-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
         .brand { display: flex; align-items: center; gap: 11px; }
@@ -17,9 +20,9 @@
         .brand-name { font-size: 16px; font-weight: 700; color: #101828; }
         .brand-subtitle { font-size: 9px; color: #64748b; letter-spacing: .2px; }
         .document-chip { border: 1px solid #cbdde1; background: #f4fbfb; color: #14546a; border-radius: 5px; padding: 5px 9px; font-size: 9px; direction: ltr; }
-        .cover-hero { margin-top: 24mm; padding: 16mm; border: 1px solid #cbdde1; border-right: 7px solid #00a6a6; background: linear-gradient(145deg, #f5fcfc, #ffffff 65%); }
+        .cover-hero { margin: 13mm 0 7mm; padding: 0 5mm 0 0; border-right: 4px solid #cf9a58; }
         .eyebrow { color: #0f766e; font-size: 10px; font-weight: 700; letter-spacing: .4px; margin: 0 0 4mm; }
-        h1 { margin: 0; color: #101828; font-size: 28px; line-height: 1.25; }
+        h1 { margin: 0; color: #16394a; font-size: 35px; line-height: 1.35; }
         .partner-name { margin-top: 8mm; color: #14546a; font-size: 20px; font-weight: 700; }
         .lead { margin: 7mm 0 0; max-width: 145mm; color: #4b5d67; font-size: 12px; }
         .status { display: inline-block; margin-top: 8mm; padding: 5px 10px; border-radius: 4px; background: <%= account.statusLabel.includes('نشط') ? '#e7f8f5' : '#fff5e5' %>; color: <%= account.statusLabel.includes('نشط') ? '#0f766e' : '#9a6700' %>; font-size: 10px; font-weight: 700; }
@@ -27,7 +30,7 @@
         .cover-card { padding: 9px 10px; border-top: 2px solid #14546a; background: #f8fafc; }
         .cover-card span { display: block; color: #64748b; font-size: 9px; }
         .cover-card strong { display: block; color: #17212b; font-size: 11px; direction: ltr; text-align: right; overflow-wrap: anywhere; }
-        h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 5mm; color: #101828; font-size: 16px; }
+        h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 5mm; color: #16394a; font-size: 21px; line-height: 1.4; }
         h2::before { content: ''; display: inline-block; width: 5px; height: 21px; background: #00a6a6; }
         h3 { margin: 6mm 0 3mm; color: #14546a; font-size: 12px; }
         .section-intro { margin: -2mm 0 6mm; color: #52616b; }
@@ -45,7 +48,7 @@
         .endpoint-table th, .endpoint-table td, .field-table th, .field-table td, .status-table th, .status-table td { border: 1px solid #d9e3e7; padding: 3mm; vertical-align: top; }
         th { background: #14546a; color: #fff; text-align: right; font-size: 10px; }
         tr:nth-child(even) td { background: #f8fbfc; }
-        code { direction: ltr; unicode-bidi: plaintext; font-family: Consolas, 'Courier New', monospace; color: #0f4c5c; font-size: 9px; }
+        code { direction: ltr; unicode-bidi: isolate; font-family: Consolas, 'Courier New', monospace; color: #0f4c5c; font-size: 10px; }
         .code-block { direction: ltr; text-align: left; unicode-bidi: plaintext; white-space: pre-wrap; margin: 3mm 0 6mm; padding: 4mm; overflow-wrap: anywhere; background: #101828; color: #e6fffb; border-right: 4px solid #00a6a6; font-family: Consolas, 'Courier New', monospace; font-size: 8.5px; line-height: 1.55; }
         .split { display: grid; grid-template-columns: 1.05fr .95fr; gap: 8mm; }
         .callout { padding: 4mm; border-right: 4px solid #00a6a6; background: #edfafa; color: #174c56; }
@@ -65,6 +68,34 @@
         .bank-item { display: flex; justify-content: space-between; gap: 3mm; border-bottom: 1px solid #d9e3e7; padding: 1mm 2mm; }
         .muted { color: #64748b; }
         .small { font-size: 9px; }
+        .journey { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; align-items: center; gap: 2mm; margin: 4mm 0 6mm; }
+        .journey div, .decision div { padding: 4mm; border: 1px solid #bed9da; border-radius: 2mm; background: #f2faf9; }
+        .journey strong, .decision strong { display: block; color: #124b56; font-size: 13px; }
+        .journey code { display: block; direction: ltr; text-align: right; margin-top: 1mm; }
+        .journey b { color: #18706b; font-size: 19px; }
+        .decision { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4mm; }
+        .decision div { border-top: 3px solid #17756f; }
+        .decision div:last-child { background: #f5f7fc; border-color: #cfdaeb; border-top-color: #49648a; }
+        .decision-origin { margin: 0 auto; padding: 1.5mm 4mm; width: fit-content; background: #14546a; color: #fff; border-radius: 2mm; }
+        .decision-fork { width: 52%; height: 3mm; margin: 2mm auto 0; border: 1px solid #6c929c; border-bottom: 0; position: relative; }
+        .decision-fork::before { content: ''; position: absolute; bottom: 100%; left: 50%; height: 2mm; border-left: 1px solid #6c929c; }
+        .cover-links { margin-top: 7mm; display: flex; flex-wrap: wrap; gap: 3mm 6mm; }
+        .cover-links a { color: #0f5666; text-decoration: underline; }
+        .code-block { unicode-bidi: isolate; font-size: 10px; line-height: 1.45; border-radius: 2mm; }
+        .request-card, .service-card, .callout { border-radius: 2mm; }
+        .cover-links a { font-weight: bold; text-underline-offset: 3px; }
+        figure { margin: 4mm 0 6mm; break-inside: avoid; }
+        figure img { display: block; width: 100%; height: auto; }
+        figcaption { margin: 2mm 1mm 0; color: #4a636b; font-size: 10px; }
+        .chapter { margin: 0 0 2mm; font-size: 11px; color: #13766e; font-weight: bold; }
+        .example-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
+        .example-grid h3 { margin: 1mm 0; }
+        .example-grid pre { margin-top: 2mm; }
+        .cover .cover-footer { margin-top: auto; }
+        .case .section-intro { font-size: 13px; }
+        .case .steps strong { color: #15555a; }
+        .case .steps li { padding-top: 3.5mm; padding-bottom: 3.5mm; }
+        .snapshot-small { width: 82%; margin-inline: auto; }
     </style>
 </head>
 <body>
@@ -75,25 +106,51 @@
                 <% if (logoDataUri) { %><img class="brand-logo" src="<%= logoDataUri %>" alt="Power Pay AL-Ahram"><% } else { %><div class="brand-mark">PP</div><% } %>
                 <div><div class="brand-name">Power Pay AL-Ahram</div><div class="brand-subtitle">منظومة التحويلات والخدمات المالية</div></div>
             </div>
-            <div class="document-chip"><%= documentNumber %></div>
+            <div class="document-chip"><%= generalGuide ? 'Merchant API · v1.4' : documentNumber %></div>
         </div>
         <div class="cover-hero">
+            <% if (generalGuide) { %>
+            <p class="eyebrow">دليل المطوّر · واجهة الشركات والوكلاء</p>
+            <h1>ربط التحويلات مع الأهرام Pay</h1>
+            <p class="lead">من أول استعلام عن الرصيد إلى متابعة الفاتورة. اختر طريقة التحويل البنكي أو البريدي المناسبة لبيانات المستفيد، ثم جرّب طلبًا واحدًا في بيئة الاختبار.</p>
+            <% } else { %>
             <p class="eyebrow"><%= environment.label %> - وثيقة تشغيل مخصصة للربط الخارجي</p>
             <h1><%= environment.isSandbox ? 'وثيقة اختبار واجهة API' : 'وثيقة ربط واجهة API' %></h1>
             <div class="partner-name"><%= account.name %></div>
-            <p class="lead">أُعدت هذه الوثيقة خصيصًا لجهة الربط المذكورة، وتحتوي على بيانات التعريف ومفتاح المصادقة ومسارات الإرسال والمتابعة ورقم المنفذ وإيصال واتساب عند طلبه.</p>
+            <p class="lead"><%= sandboxGuide ? 'جرّب تحويلًا من نظامك، واحفظ فاتورته، وطابق قيمته مع الخصم من رصيد الاختبار. ستجد خطوات Postman وأمثلة البنك والبريد وطريقة استعادة الرد عند انقطاع الاتصال.' : 'أُعدت هذه الوثيقة خصيصًا لجهة الربط المذكورة، وتحتوي على بيانات التعريف ومفتاح المصادقة ومسارات الإرسال والمتابعة ورقم المنفذ وإيصال واتساب عند طلبه.' %></p>
             <% if (environment.isSandbox) { %><p class="notice" style="font-size:10px; margin-top:5mm;"><%= environment.warning %></p><% } %>
-            <span class="status"><%= account.statusLabel %></span>
+            <span class="status"><%= sandboxGuide && account.apiKey === '<API_KEY>' ? 'نسخة توضيحية للتجربة المحلية' : account.statusLabel %></span>
+            <% } %>
+            <nav class="cover-links" aria-label="فهرس مختصر"><% if (sandboxGuide) { %><a href="#sandbox-trial">تجربة Postman</a><% } %><a href="#connect">الربط الأول</a><a href="#case-phone">مثال الهاتف</a><a href="#case-account">مثال الحساب</a><a href="#case-post">البريد بالصور</a><a href="#payloads">أجسام الطلبات</a><a href="#bank-codes">دليل البنوك</a><a href="#follow">متابعة الفاتورة</a></nav>
         </div>
+        <% if (sandboxGuide) { %>
+        <div class="journey" aria-label="مراحل اختبار طلب واحد">
+            <div><strong>اقرأ رصيد البداية</strong><code>GET /balance</code></div><b aria-hidden="true">←</b>
+            <div><strong>احفظ الفاتورة</strong><code>POST /transfer</code></div><b aria-hidden="true">←</b>
+            <div><strong>طابق الخصم والحالة</strong><code>GET /status/…</code><code>GET /balance</code></div>
+        </div>
+        <p class="callout">في بيئة الاختبار المعزولة، قبول الطلب يخصم من الرصيد التجريبي ويسجّل فاتورة. مع تعطيل التوجيه الخارجي تبقى الحالة <code>pending</code>، وهنا تنتهي تجربة الربط.</p>
+        <% } else { %>
+        <figure><img src="<%= figures.journey %>" alt="رسم يوضح إرسال التحويل من نظام الشركة إلى الأهرام والمنفذ، ورجوع الفاتورة ونتيجة التنفيذ"><figcaption>اربط الطلب في نظامك برقم الفاتورة منذ وصول ردّ الأهرام. بهذه الطريقة يظل لكل تحويل سجل واحد أثناء المتابعة.</figcaption></figure>
+        <% } %>
         <div class="cover-footer">
-            <div class="cover-card"><span>نوع الحساب</span><strong><%= account.typeLabel %></strong></div>
-            <div class="cover-card"><span>رقم الحساب</span><strong><%= account.accountCode %></strong></div>
-            <div class="cover-card"><span>تاريخ الإصدار</span><strong><%= new Intl.DateTimeFormat('ar-LY', { timeZone: 'Africa/Tripoli', dateStyle: 'medium', timeStyle: 'short' }).format(generatedAt) %></strong></div>
+            <div class="cover-card"><span><%= generalGuide ? 'الواجهة' : 'نوع الحساب' %></span><strong><%= generalGuide ? 'Merchant API v1' : account.typeLabel %></strong></div>
+            <div class="cover-card"><span><%= generalGuide ? 'أمثلة الطلبات' : 'رقم الحساب' %></span><strong><%= generalGuide ? 'بيانات تجريبية' : account.accountCode %></strong></div>
+            <div class="cover-card"><span>تاريخ الإصدار</span><strong><%= new Intl.DateTimeFormat('ar-LY', { timeZone: 'Africa/Tripoli', dateStyle: 'medium', ...(generalGuide ? {} : {timeStyle: 'short'}) }).format(generatedAt) %></strong></div>
         </div>
     </section>
 
     <section class="page">
         <div class="brand-line"></div>
+        <% if (generalGuide) { %>
+        <h2>ما الذي تحتاجه قبل أول طلب؟</h2>
+        <ol class="steps">
+            <li><strong>رابط بيئة الاختبار.</strong> خذ الرابط المعتمد من لوحة حسابك أو مسؤول التكامل. النطاق المنتهي بـ <code>.invalid</code> في أمثلة الدليل مكان مخصّص للرابط الحقيقي.</li>
+            <li><strong>مفتاح الحساب في البيئة نفسها.</strong> احفظه في متغير سري على خادم التاجر ومرره في ترويسة <code>x-api-key</code> لكل طلب.</li>
+            <li><strong>عنوان الخروج.</strong> إذا قُيّد الحساب بقائمة IP، سجّل العنوان العام الذي تخرج منه الطلبات. يدل <code>403 IP_NOT_ALLOWED</code> على أن عنوان الاتصال غير مسموح.</li>
+            <li><strong>سجل الطلب لدى التاجر.</strong> خصص مفتاحًا فريدًا لكل تحويل. خزّن الجسم والمفتاح، ثم أضف رقم الفاتورة عند قبول الطلب حتى يمكنك استئناف المتابعة.</li>
+        </ol>
+        <% } else { %>
         <h2>بيانات جهة الربط</h2>
         <p class="section-intro">تُستخدم البيانات التالية لمطابقة الحساب أثناء الإعداد والدعم الفني. لا تشارك هذه الوثيقة أو مفتاحها مع جهات غير مخولة.</p>
         <div class="data-grid">
@@ -107,6 +164,7 @@
             <div class="data-cell"><span class="data-label">رقم التسجيل</span><span class="data-value ltr"><%= account.registrationNumber %></span></div>
             <div class="data-cell" style="grid-column: span 2;"><span class="data-label">العنوان</span><span class="data-value"><%= account.address %></span></div>
         </div>
+        <% } %>
         <h2 style="margin-top: 9mm;">بيانات الاتصال والمصادقة</h2>
         <table class="endpoint-table">
             <thead><tr><th>البند</th><th>القيمة المعتمدة</th></tr></thead>
@@ -115,42 +173,181 @@
                 <tr><td>المسار الأساسي</td><td><code><%= api.basePath %></code></td></tr>
                 <tr><td>طريقة المصادقة</td><td><code>x-api-key: &lt;API_KEY&gt;</code></td></tr>
                 <tr><td>صيغة البيانات</td><td><code>Content-Type: application/json</code></td></tr>
-                <tr><td>متابعة النتيجة</td><td>استعلام دوري عبر مسار الحالة. يعيد اسم المنفذ، وأرقام التنفيذ وقيمة كل رقم عند اكتمال العملية، وسبب الإلغاء عند الرفض.</td></tr>
+                <tr><td>متابعة النتيجة</td><td><%= sandboxGuide ? 'استعلم برقم الفاتورة وطابق المرجع والحالة والمبلغ. في التشغيل المعزول يُتوقع بقاء الفاتورة قيد الانتظار.' : 'استعلام دوري عبر مسار الحالة. يعيد اسم المنفذ، وأرقام التنفيذ وقيمة كل رقم عند اكتمال العملية، وسبب الإلغاء عند الرفض.' %></td></tr>
             </tbody>
         </table>
+        <% if (generalGuide) { %>
+        <p class="callout">ابدأ بطلب قراءة. إذا تطابق اسم الحساب وظهر الرصيد، انتقل إلى أسعار الخدمات. عند فشل المصادقة راجع المفتاح والبيئة قبل تجربة الإرسال.</p>
+        <% } else { %>
         <div class="credential">
             <div class="credential-title"><%= account.apiKey === '<API_KEY>' ? 'مكان مفتاح API في طلبات الربط' : 'مفتاح API الخاص بهذه الجهة' %></div>
             <div class="credential-value"><%= account.apiKey %></div>
-            <div class="notice"><%= account.apiKey === '<API_KEY>' ? 'هذه الوثيقة خاصة بحسابك ولا تتضمن المفتاح السري. استبدل API_KEY بالمفتاح المحفوظ في نظامك. عند إنشاء أو استبدال المفتاح من البوابة يظهر مرة واحدة فقط؛ تحميل الوثيقة لا يغيّره.' : environment.isSandbox ? 'هذا مفتاح اختبار مستقل لهذا الحساب فقط. لا يعمل على بيئة الإنتاج ولا ينبغي استخدامه للعمليات الحقيقية.' : 'هذا المفتاح يمنح صلاحية الاستعلام عن الرصيد وإرسال التحويلات لهذا الحساب فقط. احفظه في متغير بيئة أو Secret Manager، ولا ترسله في رابط أو رسالة عامة أو سجلات التطبيق.' %></div>
+            <div class="notice"><% if (sandboxGuide && account.apiKey === '<API_KEY>') { %>هذه نسخة توضيحية. استورد بيئة Postman التي أصدرها المشغّل المحلي، أو استخدم مفتاح وثيقة الاختبار الخاصة بحسابك مع عنوانها.<% } else { %><%= account.apiKey === '<API_KEY>' ? 'هذه الوثيقة خاصة بحسابك ولا تتضمن المفتاح السري. استبدل API_KEY بالمفتاح المحفوظ في نظامك. عند إنشاء أو استبدال المفتاح من البوابة يظهر مرة واحدة فقط؛ تحميل الوثيقة لا يغيّره.' : environment.isSandbox ? 'هذا مفتاح اختبار مستقل لهذا الحساب فقط. لا يعمل على بيئة الإنتاج ولا ينبغي استخدامه للعمليات الحقيقية.' : 'هذا المفتاح يمنح صلاحية الاستعلام عن الرصيد وإرسال التحويلات لهذا الحساب فقط. احفظه في متغير بيئة أو Secret Manager، ولا ترسله في رابط أو رسالة عامة أو سجلات التطبيق.' %><% } %></div>
         </div>
+        <% } %>
+    </section>
+
+    <% if (sandboxGuide) { %>
+    <section class="page case">
+        <div class="brand-line"></div>
+        <p class="chapter">تجربة عملية · حساب الشركة أو الوكيل</p>
+        <h2 id="sandbox-trial">أول فاتورة اختبار في Postman</h2>
+        <p class="section-intro">تسلّم نسخة «ملف اختبار API» من مسؤول الحساب. أنشئ بيئة باسم Sandbox في Postman واخترها قبل إرسال أي طلب.</p>
+        <table class="field-table"><thead><tr><th>المتغير</th><th>القيمة</th></tr></thead><tbody>
+            <tr><td><code>baseUrl</code></td><td><code><%= api.basePath %></code></td></tr>
+            <tr><td><code>apiKey</code></td><td>مفتاح حساب الاختبار. احفظ قيمته محليًا كسر، وأرسله في الترويسة <code>x-api-key</code>.</td></tr>
+        </tbody></table>
+        <ol class="steps">
+            <li><strong>الرصيد والسعر.</strong> استورد مجموعة «اختبار ربط البنك والبريد». افتح «رصيد حساب الاختبار» وسجّل الرصيد الابتدائي. من «أسعار الخدمات» سجّل <code>data.service_rates.bank_account</code>. قد يظهر اسم التاجر التجريبي ببادئة <code>Sandbox</code>.</li>
+            <li><strong>تحويل بنكي واحد.</strong> حدّد <code>bankOrderKey</code> فريدًا واحتفظ به. اختر الطلب البنكي، وأرسل 1,000 جنيه إلى الرقم التجريبي مع <code>bank_code=nbe</code>. تحفظ المجموعة <code>data.invoice_number</code> في <code>invoice</code>؛ احفظ نسخة منه مع طلبك.</li>
+            <li><strong>متابعة الفاتورة.</strong> افتح «حالة آخر فاتورة اختبار». طابق <code>data.reference_id</code> مع الفاتورة و<code>data.amount_egp</code> مع المبلغ. اقرأ <code>data.status</code> داخل البيانات.</li>
+            <li><strong>إثبات الخصم مرة واحدة.</strong> طابق فرق الرصيد مع <code>data.cost_lyd</code> في رد الإنشاء. أعد نفس الجسم والمفتاح، ثم افحص الفاتورة والرصيد مجددًا. تتوقع نفس الفاتورة والترويسة <code>Idempotency-Replayed: true</code> ورصيدًا ثابتًا بعد الإعادة.</li>
+        </ol>
+        <h3>إذا تغيّر الرد</h3>
+        <table class="field-table"><thead><tr><th>ما ظهر</th><th>ما تراجعه</th></tr></thead><tbody>
+            <tr><td><code>401</code></td><td>اختيار بيئة Postman، وقيمة مفتاح الاختبار وترويسة المصادقة.</td></tr>
+            <tr><td><code>404</code> عند الاستعلام</td><td>رقم الفاتورة وحساب الاختبار وبيئته. في المجموعة تتغير قيمة <code>invoice</code> مع كل طلب إرسال مقبول.</td></tr>
+            <tr><td><code>409 IDEMPOTENCY_CONFLICT</code></td><td>سبق ربط المفتاح بجسم مختلف. استعد الجسم الأصلي لمتابعة الطلب نفسه.</td></tr>
+        </tbody></table>
+        <p class="callout">يكتمل الاختبار عند تطابق الفاتورة والمبلغ وخصم واحد. التسوية لدى البنك وتسليم Webhook وإيصال واتساب تتطلب اختبارات مستقلة في بيئة مهيأة لها.</p>
+    </section>
+    <% } %>
+
+    <section class="page">
+        <div class="brand-line"></div>
+        <h2 id="connect">الربط الأول من خادم التاجر</h2>
+        <div class="journey" aria-label="مسار طلب واحد">
+            <div><strong>تحقّق من الحساب</strong><code>GET /balance</code><code>GET /rates</code></div><b aria-hidden="true">←</b>
+            <div><strong>أنشئ الطلب</strong><code>POST /transfer</code><span>احفظ رقم الفاتورة</span></div><b aria-hidden="true">←</b>
+            <div><strong>تابع الفاتورة</strong><code>GET /status/{invoice_number}</code><span>اقرأ حالة العملية</span></div>
+        </div>
+        <p>خذ رابط البيئة ومفتاحها من حسابك واحتفظ بالمفتاح على الخادم. إذا فُعّلت قائمة عناوين IP، أضف عنوان الخروج الخاص بخادمك. استخدم سعر الخدمة المختارة من <code>data.service_rates</code> ورصيد الحساب قبل الإرسال.</p>
+        <h3>اختبر المصادقة ثم اقرأ سعر البنك أو البريد</h3>
+        <pre class="code-block"><%= examples.balanceCurl %>
+curl --request GET "<%= api.ratesUrl %>" --header "x-api-key: &lt;API_KEY&gt;"</pre>
+        <h3>أرسل طلبًا بنكيًا واحدًا في بيئة الاختبار</h3>
+        <p>استبدل <code>&lt;API_KEY&gt;</code> بمفتاح الاختبار و<code>&lt;ORDER_KEY&gt;</code> بمرجع فريد من نظامك، مثل <code>test-bank-001</code>. لحساب بنك مصر استبدل <code>nbe</code> بـ <code>bmisr</code>. حقل واتساب اختياري لإرسال الإيصال.</p>
+        <pre class="code-block"><%= examples.transferCurl %></pre>
+        <p class="callout">عند قبول الطلب يرد الخادم بـ <code>HTTP 200</code> ويخصم التكلفة من الرصيد. احفظ <code>data.invoice_number</code> ثم استعلم عن الفاتورة. <% if (sandboxGuide) { %>سجّل نتيجة تجربة الربط بعد مطابقة <code>pending</code> والخصم التجريبي.<% } else { %>انتظر <code>data.status = completed</code> قبل عرض نجاح التحويل.<% } %></p>
     </section>
 
     <section class="page">
         <div class="brand-line"></div>
         <h2>الخدمات والأسعار المعتمدة</h2>
-        <p class="section-intro">تُحسب تكلفة العملية بالدينار الليبي وفق المعادلة: <code>cost_lyd = amount / exchange_rate</code>. الأسعار التالية تعكس إعدادات الحساب وقت إصدار الوثيقة.</p>
+        <p class="section-intro">تُحسب تكلفة العملية بالدينار الليبي وفق المعادلة <code>cost_lyd = amount / exchange_rate</code>. <%= generalGuide || sandboxGuide ? 'اقرأ سعر كل خدمة من GET /rates في البيئة نفسها وقت الطلب.' : 'الأسعار التالية تعكس إعدادات الحساب وقت إصدار الوثيقة.' %></p>
         <div class="service-grid">
-            <% services.forEach((service) => { %><div class="service-card"><small><code><%= service.key %></code></small><strong><%= service.label %></strong><div class="service-rate"><%= service.rate %></div></div><% }) %>
+            <% services.forEach((service) => { %><div class="service-card"><small><code><%= service.key %></code></small><strong><%= service.label %></strong><% if (!generalGuide && !sandboxGuide) { %><div class="service-rate"><%= service.rate %></div><% } %></div><% }) %>
         </div>
-        <h2 style="margin-top: 9mm;">المسارات الفنية</h2>
+        <h2 style="margin-top: 6mm;">المسارات الفنية</h2>
+        <p class="section-intro">أضِف المسار المطلوب إلى <code><%= api.basePath %></code>.</p>
         <table class="endpoint-table">
             <thead><tr><th>العملية</th><th>الطلب</th><th>المسار</th><th>الغرض</th></tr></thead>
             <tbody>
-                <tr><td>الاستعلام عن الرصيد</td><td><code>GET</code></td><td><code><%= api.balanceUrl %></code></td><td>إرجاع اسم الجهة والرصيد وسعر الكاش الحالي.</td></tr>
-                <tr><td>قراءة أسعار الخدمات</td><td><code>GET</code></td><td><code><%= api.ratesUrl %></code></td><td>قراءة أسعار الحساب الحالية في <code>service_rates</code>. لاستقبال التحديث تلقائيًا اشترك في <code>rates.updated</code> من صفحة Webhooks.</td></tr>
-                <tr><td>إنشاء تحويل</td><td><code>POST</code></td><td><code><%= api.transferUrl %></code></td><td>استلام التحويل وخصم تكلفته عند قبول الطلب، مع رقم واتساب اختياري للإيصال.</td></tr>
-                <tr><td>متابعة التحويل</td><td><code>GET</code></td><td><code><%= api.statusUrl %></code></td><td>الاستعلام عن الحالة وأرقام التنفيذ وقيمة كل رقم وسبب الإلغاء عند توفره.</td></tr>
+                <tr><td>الاستعلام عن الرصيد</td><td><code>GET</code></td><td><code>/balance</code></td><td>إرجاع اسم الجهة والرصيد وسعر الكاش الحالي.</td></tr>
+                <tr><td>قراءة أسعار الخدمات</td><td><code>GET</code></td><td><code>/rates</code></td><td>قراءة أسعار الحساب الحالية في <code>service_rates</code>. لاستقبال التحديث تلقائيًا اشترك في <code>rates.updated</code> من صفحة Webhooks.</td></tr>
+                <tr><td>إنشاء تحويل</td><td><code>POST</code></td><td><code>/transfer</code></td><td>استلام التحويل وخصم تكلفته عند قبول الطلب، مع رقم واتساب اختياري للإيصال.</td></tr>
+                <tr><td>متابعة التحويل</td><td><code>GET</code></td><td><code>/status/{invoice_number}</code></td><td>الاستعلام عن الحالة وأرقام التنفيذ وقيمة كل رقم وسبب الإلغاء عند توفره.</td></tr>
             </tbody>
         </table>
-        <div class="split" style="margin-top: 8mm;">
-            <div><h3>1. اختبار الاتصال والرصيد</h3><pre class="code-block"><%= examples.balanceCurl %></pre><div class="callout">يجب أن تكون الاستجابة <code>status: success</code> قبل بدء الإرسال الفعلي. استخدم الرصيد المعاد لتحديد قدرة الحساب على استقبال الطلبات.</div></div>
-            <div><h3>2. إرسال تحويل جديد</h3><pre class="code-block"><%= examples.transferCurl %></pre></div>
+        <h3>ماذا تفعل عند الخطأ؟</h3>
+        <table class="field-table"><thead><tr><th>الرد</th><th>الخطوة التالية</th></tr></thead><tbody>
+            <tr><td><code>401</code></td><td>تحقق من المفتاح وحالة الحساب، ومن استخدام مفتاح البيئة الصحيحة.</td></tr>
+            <tr><td><code>403 IP_NOT_ALLOWED</code></td><td>طابق عنوان الخروج لخادم التاجر مع قائمة العناوين المسموح بها.</td></tr>
+            <tr><td><code>400 BANK_REQUIRED / BANK_INVALID</code></td><td>اختر رمز البنك الصحيح من الدليل، ثم أرسل الطلب المصحّح.</td></tr>
+            <tr><td><code>409 IDEMPOTENCY_CONFLICT</code></td><td>المفتاح مرتبط ببيانات مختلفة. طابق الجسم مع الطلب الأصلي قبل أي إرسال.</td></tr>
+        </tbody></table>
+    </section>
+
+    <section class="page">
+        <div class="brand-line"></div>
+        <h2 id="bank-post">كيف ترسل تحويلًا بنكيًا أو بريديًا؟</h2>
+        <p class="section-intro">ابدأ بالبيانات الموجودة لديك. في واجهة التاجر وجهة واحدة من 11 رقمًا، وفي البوابة نموذج يجمع اسم المستفيد وطريقة التنفيذ ومستندات البريد.</p>
+        <div class="decision-origin">ما البيانات اللازمة لإيصال المبلغ؟</div>
+        <div class="decision-fork" aria-hidden="true"></div>
+        <div class="decision" aria-label="اختيار قناة الإرسال">
+            <div><strong>وجهة من 11 رقمًا</strong>يمكن اختبار طلب التاجر برقم اتفقت مع الإدارة على طريقة تنفيذه. اختر رمز الخدمة، وأضف رمز البنك للطلب البنكي.</div>
+            <div><strong>حساب كامل أو عنوان أو مستند</strong>اختر الطريقة المطابقة في بوابة الشركات. احتفظ ببيانات الوجهة كاملة؛ اقتطاع الأرقام أو استبدالها برقم هاتف قد يوجّه الطلب إلى مستفيد خاطئ.</div>
+        </div>
+        <h3>طرق التحويل البنكي</h3>
+        <table class="field-table"><thead><tr><th>طريقة المستفيد</th><th>كيف تدخل العملية؟</th></tr></thead><tbody>
+            <tr><td>رقم الموبايل</td><td>في API أرسل <code>bank_account</code> مع <code>target_number</code> من 11 رقمًا و<code>bank_code</code>. يسجل الطلب الرقم والبنك فقط. إذا احتجت إلى إثبات أن الطريقة «موبايل»، حددها في البوابة.</td></tr>
+            <tr><td>عنوان الدفع IPA / إنستاباي</td><td>في البوابة اختر «عنوان الدفع (IPA)»، وأدخل العنوان واسم المستفيد. واجهة التاجر لا تحفظ العنوان أو طريقة الدفع.</td></tr>
+            <tr><td>رقم حساب محلي</td><td>في البوابة اختر «حساب بنكي»، وحدّد البنك وأدخل الحساب كاملًا (5 إلى 34 رقمًا) والاسم. حتى الحساب المكوّن من 11 رقمًا لا تميّزه الواجهة الخارجية كحساب محلي.</td></tr>
+            <tr><td>الحساب الدولي IBAN</td><td>في البوابة اختر «حساب مصرفي دولي»، ثم البنك واسم المستفيد والـIBAN الكامل. لا ترسل IBAN في حقل الهاتف.</td></tr>
+            <tr><td>بطاقة بنكية</td><td>هذا الخيار معطّل حاليًا. اختر طريقة أخرى مدعومة يتفق عليها المستفيد.</td></tr>
+        </tbody></table>
+        <h3>طريقتا التحويل البريدي</h3>
+        <table class="field-table"><thead><tr><th>الخدمة</th><th>بيانات التنفيذ في البوابة</th><th>حدود الطلب الخارجي</th></tr></thead><tbody>
+            <tr><td>بريد حساب<br><code>post_account</code></td><td>اسم المستفيد الثلاثي ورقم الحساب البريدي الكامل من 15 رقمًا.</td><td>يقبل الرمز ورقم وجهة من 11 رقمًا. استخدم البوابة لإرسال الحساب الكامل.</td></tr>
+            <tr><td>بريد بطاقة<br><code>post_card</code></td><td>الاسم الثلاثي، الرقم القومي من 14 رقمًا، المحافظة وصورة وجه البطاقة.</td><td>لا توجد حقول لإرسال الهوية أو الصورة. استكمل العملية التي تحتاجهما في البوابة.</td></tr>
+        </tbody></table>
+        <p class="callout">للإرسال من البوابة اختر الخدمة من «تحويل»، وأدخل البيانات ثم راجع القيمة والمستفيد قبل التأكيد. الحد الأدنى في نموذج البنك والبريد 500 جنيه. أما مسار API فيفحص نطاق 100 إلى 50,000 جنيه. مرور فحص الطلب لا يثبت اكتمال التنفيذ.</p>
+    </section>
+
+    <section class="page">
+        <div class="brand-line"></div>
+        <p class="chapter">تطبيق عملي · واجهة التاجر</p>
+        <h2 id="case-phone">١. تحويل ١٬٠٠٠ جنيه إلى رقم هاتف</h2>
+        <p class="section-intro">اتُّفق في هذا المثال على أن يستلم المنفّذ وجهة التحويل كرقم هاتف مع اسم البنك. اختر خدمة التحويل البنكي، حتى لو كان المعرّف رقم هاتف. اختيار خدمة المحافظ يغيّر طريقة التنفيذ.</p>
+        <figure><img src="<%= figures.phone %>" alt="عملية بنكية تجريبية إلى رقم هاتف، مع رقم الفاتورة وحالة الانتظار وحساب التكلفة"><figcaption>الحساب والرقم والرد للتوضيح. عند سعر افتراضي قدره 5 جنيهات للدينار تكون تكلفة 1,000 جنيه هي 200 دينار. في الربط الفعلي اقرأ السعر المطبّق من الرد.</figcaption></figure>
+        <div class="example-grid">
+            <div><h3>جسم الطلب</h3><pre class="code-block"><%= services.find(service => service.key === 'bank_account').requestJson %></pre></div>
+            <div><h3>الحقول التي تحفظها من الرد</h3><pre class="code-block">{
+  "invoice_number": "ATT-2611-0001",
+  "status": "pending",
+  "amount_egp": 1000,
+  "exchange_rate": 5,
+  "cost_lyd": 200
+}</pre></div>
+        </div>
+        <ol class="steps">
+            <li>اقرأ <code>GET /rates</code> واختر <code>data.service_rates.bank_account</code>. تحقّق من رصيد حساب الاختبار عبر <code>GET /balance</code>.</li>
+            <li>أرسل الجسم أعلاه إلى <code>POST /transfer</code> مع <code>x-api-key</code> و<code>Content-Type: application/json</code>. اربطه بمفتاح ثابت لهذا الطلب مثل <code>Idempotency-Key: demo-bank-001</code>.</li>
+            <li>احفظ <code>data.invoice_number</code> ثم اطلب <code>GET /status/ATT-2611-0001</code> مستخدمًا الفاتورة الفعلية. إذا كانت الحالة <code>pending</code> أو <code>processing</code> أو <code>accepted</code>، تابع الاستعلام.</li>
+        </ol>
+        <p class="callout">إذا كان مطلوبًا أن يُحفظ اسم المستفيد أو اختيار «رقم موبايل» صراحةً، استخدم نموذج التحويل البنكي في بوابة الشركات. طلب التاجر يحفظ الرقم ورمز البنك.</p>
+    </section>
+
+    <section class="page case">
+        <div class="brand-line"></div>
+        <p class="chapter">تطبيق عملي · بوابة الشركات</p>
+        <h2 id="case-account">٢. تحويل ٢٬٥٠٠ جنيه إلى رقم حساب بنكي</h2>
+        <p class="section-intro">لدى المستفيد رقم حساب يبدأ بصفرين في بنك مصر. تُدخل البيانات في البوابة حتى يصل إلى المنفّذ رقم الحساب كاملًا، والاسم والبنك وطريقة التحويل.</p>
+        <figure><img src="<%= figures.account %>" alt="حقول الحساب المحلي في بوابة الشركات تعرض بنك مصر والرقم الكامل والمبلغ"><figcaption>حقول من نموذج الشركة المحلي، جُمعت للشرح ببيانات تجريبية. حُسب المقابل الظاهر بسعر توضيحي قدره 5 جنيهات للدينار.</figcaption></figure>
+        <ol class="steps">
+            <li><strong>اختر الطريقة.</strong> افتح «تحويل»، ثم التحويل البنكي. اختر «حساب بنكي» من قائمة طريقة التحويل وحدّد «بنك مصر».</li>
+            <li><strong>أدخل الحساب كما أعطاه المستفيد.</strong> في هذا المثال <code>0012345678901234</code>، والاسم «مستفيد تجريبي». يقبل النموذج من 5 إلى 34 رقمًا واسمًا من كلمتين على الأقل. احفظ الأصفار في البداية.</li>
+            <li><strong>راجع المبلغ والوجهة.</strong> أدخل 2,500 جنيه، راجع المقابل بالدينار وأقرّ بصحة البيانات، ثم اضغط «مراجعة العملية». طابق الاسم والبنك والرقم مرة أخيرة قبل التأكيد.</li>
+            <li><strong>تابع من البوابة.</strong> افتح «العمليات» في حساب الشركة وابحث عن رقم العملية الذي سجّلته البوابة بعد التأكيد.</li>
+        </ol>
+        <p class="callout">مسار <code>POST /transfer</code> الحالي يقبل 11 رقمًا ويحفظ رقم الوجهة والبنك فقط. لا تُرسل هذا الحساب مقصوصًا، ولا تضف <code>bankMethod</code> أو اسم المستفيد إلى JSON على افتراض أنهما سيُحفظان.</p>
+    </section>
+
+    <section class="page case">
+        <div class="brand-line"></div>
+        <p class="chapter">تطبيق عملي · التحويل البريدي</p>
+        <h2 id="case-post">كيف تسجّل بريد حساب وبريد بطاقة؟</h2>
+        <h3>بريد حساب · مثال بمبلغ ٧٥٠ جنيهًا</h3>
+        <figure class="snapshot-small"><img src="<%= figures.postalAccount %>" alt="اسم ثلاثي وحساب بريدي من 15 رقمًا في نموذج بريد حساب"></figure>
+        <p>اختر «بريد حساب»، أدخل الاسم الثلاثي والحساب <code>001234567890123</code> كاملًا، ثم 750 جنيهًا. راجع الاسم والرقم والمقابل، وأكّد الطلب من البوابة.</p>
+        <h3>بريد بطاقة · مثال بمبلغ ١٬٢٠٠ جنيه</h3>
+        <figure class="snapshot-small"><img src="<%= figures.postalCard %>" alt="حقول اسم المستفيد والمحافظة والرقم القومي وصورة وجه البطاقة"><figcaption>تُرك حقل الهوية والمرفق فارغين في الصورة حفاظًا على الخصوصية.</figcaption></figure>
+        <p>اختر «بريد بطاقة»، أدخل اسم المستفيد الثلاثي ومحافظته ورقمه القومي من 14 رقمًا وأرفق صورة وجه البطاقة. أدخل 1,200 جنيه وراجع البيانات قبل التأكيد.</p>
+        <h3>اختبار رمزي البريد في واجهة التاجر</h3>
+        <p>يمكن اختبار إنشاء طلب برقم تجريبي من 11 خانة في بيئة الاختبار. استخدم ترويسات الإرسال نفسها ومفتاح تكرار مستقل لكل عملية. تجمع البوابة البيانات الإضافية اللازمة للتنفيذ البريدي الكامل.</p>
+        <div class="example-grid">
+            <div><strong>بريد حساب</strong><pre class="code-block">{"target_number":"01000000000",
+ "amount":750,
+ "transfer_type":"post_account"}</pre></div>
+            <div><strong>بريد بطاقة</strong><pre class="code-block">{"target_number":"01000000000",
+ "amount":1200,
+ "transfer_type":"post_card"}</pre></div>
         </div>
     </section>
 
     <section class="page">
         <div class="brand-line"></div>
-        <h2>أمثلة الربط حسب الخدمة</h2>
+        <h2 id="payloads">أمثلة الربط حسب الخدمة</h2>
         <p class="section-intro">أرسل جسم الطلب المناسب بصيغة JSON إلى <code>POST <%= api.transferUrl %></code> مع <code>x-api-key</code> و<code>Content-Type: application/json</code>. استخدم <code>Idempotency-Key</code> مختلفًا لكل تحويل جديد. الأرقام أدناه عينات للشرح.</p>
         <div class="request-grid">
             <% services.forEach(service => { %>
@@ -166,7 +363,7 @@
 
     <section class="page">
         <div class="brand-line"></div>
-        <h2>دليل رموز البنوك المصرية</h2>
+        <h2 id="bank-codes">دليل رموز البنوك المصرية</h2>
         <p class="section-intro">عند إرسال <code>transfer_type: bank_account</code>، اختر رمزًا من هذه القائمة وضعه في <code>bank_code</code>. يرد الخادم بالرمز <code>BANK_REQUIRED</code> عند غياب البنك، و<code>BANK_INVALID</code> عند اختيار بنك غير معتمد.</p>
         <div class="bank-grid">
             <% banks.forEach(bank => { %>
@@ -197,27 +394,26 @@
 
     <section class="page">
         <div class="brand-line"></div>
-        <h2>أمثلة متابعة التحويل</h2>
+        <h2 id="follow">أمثلة متابعة التحويل</h2>
+        <% if (sandboxGuide) { %><p class="callout">المثالان المكتمل والمرفوض أدناه يشرحان صيغة بيانات النظام عند التنفيذ. في التجربة المعزولة تابع فاتورتك حتى تتحقق من تسجيلها بحالة <code>pending</code>.</p><% } %>
+        <p>احفظ <code>data.invoice_number</code> مع رقم الطلب الداخلي فور قبول الإنشاء. استخدمه في الرابط أدناه واقرأ <code>data.status</code>. نجاح استدعاء الحالة يعني أن الاستعلام وصل، وقد تكون العملية ما زالت قيد المعالجة.</p>
+        <p>عند انقطاع الرد قبل وصول الفاتورة، أعد نفس الطلب بنفس <code>Idempotency-Key</code> إذا أرسلته أول مرة. مع <code>IDEMPOTENCY_IN_PROGRESS</code> انتظر، ومع <code>IDEMPOTENCY_CONFLICT</code> راجع بيانات الطلب المحفوظة. إذا أرسلت بلا مفتاح وفقدت الرد، طابق الطلب مع الإدارة قبل إرسال آخر.</p>
         <h3>متابعة فاتورة سابقة</h3>
         <pre class="code-block"><%= examples.statusCurl %></pre>
-        <h3>استجابة متابعة مكتملة - تنفيذ مقسم</h3>
-        <pre class="code-block"><%= examples.statusResponse %></pre>
-        <h3>استجابة متابعة ملغاة</h3>
-        <pre class="code-block"><%= examples.cancelledStatusResponse %></pre>
+        <div class="example-grid">
+            <div><h3>مثال مكتمل · محفظة كاش مقسّمة</h3>
+            <pre class="code-block"><%= examples.statusResponse %></pre></div>
+            <div><h3>مثال مرفوض · سبب الإلغاء</h3>
+            <pre class="code-block"><%= examples.cancelledStatusResponse %></pre></div>
+        </div>
         <div class="callout">يعرض <code>executed_numbers</code> رقم التنفيذ والمبلغ لكل جزء. عند عدم التقسيم تكون القائمة فارغة أو تحتوي رقمًا واحدًا. وتظهر بيانات الإلغاء عند رفض العملية أو إلغائها.</div>
     </section>
 
     <section class="page">
         <div class="brand-line"></div>
-        <h2>دورة التنفيذ والمتابعة</h2>
-        <ol class="steps">
-            <li><strong>تحقق من الرصيد.</strong> اطلب <code>/balance</code> عند بدء الوردية أو قبل دفعات التحويل الكبيرة.</li>
-            <li><strong>أرسل طلب التحويل مرة واحدة.</strong> احتفظ بالقيمة <code>invoice_number</code> التي يعيدها النظام؛ فهي الرقم المرجعي الرسمي للطلب.</li>
-            <li><strong>تابع الحالة.</strong> استعلم عن <code>/status/{invoice_number}</code> حتى تصل العملية إلى حالة نهائية؛ عند التنفيذ المقسم استخدم <code>executed_numbers</code> لعرض رقم وقيمة كل جزء، وعند الإلغاء اعرض <code>cancellation_reason</code> للمستخدم.</li>
-            <li><strong>سلّم الإيصال.</strong> عند اكتمال العملية ومع إرفاق <code>whatsapp_number</code>، يرسل النظام الإيصال الرسمي تلقائيًا إلى ذلك الرقم عند توفر إثبات التنفيذ.</li>
-            <li><strong>أغلق الطلب داخليًا.</strong> تعتبر الحالة <code>completed</code> فقط نجاحًا نهائيًا. الحالات الأخرى تحتاج متابعة أو معالجة داخلية.</li>
-        </ol>
-        <h2 style="margin-top: 9mm;">حالات العملية</h2>
+        <p class="chapter">مرجع التنفيذ</p>
+        <h2>حالات العملية وما تعرضه للعميل</h2>
+        <p class="section-intro">اقرأ <code>data.status</code> في الفاتورة. بعد اكتمال العملية، يستخدم النظام <code>whatsapp_number</code> لإرسال الإيصال عند توفر إثبات التنفيذ.</p>
         <table class="status-table">
             <thead><tr><th>الحالة</th><th>المعنى التشغيلي</th><th>الإجراء لدى جهة الربط</th></tr></thead>
             <tbody>
@@ -231,10 +427,29 @@
         </table>
         <h2 style="margin-top: 9mm;">سياسة الإرسال الآمن والدعم</h2>
         <div class="split">
-            <div><ul class="muted" style="margin:0; padding-right: 5mm;"><li>استخدم HTTPS في بيئة الإنتاج فقط.</li><li>لا تضع مفتاح API داخل الواجهة أو مستودع الكود أو سجلات الأخطاء.</li><li>لا تعيد إرسال نفس الطلب عند انقطاع الشبكة بعد استلام <code>invoice_number</code>.</li><li>اضبط مهلة الاتصال على 30 ثانية على الأقل، واجعل إعادة المحاولة للاستعلام عن الحالة فقط.</li><li>عند تدوير المفتاح من الإدارة، يتوقف المفتاح السابق فورًا. احفظ المفتاح الجديد الذي يظهر عند إصداره في Secret Manager.</li><li>أرسل <code>Idempotency-Key</code> فريدًا لكل تحويل. إعادة المفتاح مع البيانات نفسها تعيد النتيجة المحفوظة دون خصم جديد، واستخدامه لبيانات مختلفة يُرفض.</li></ul></div>
+            <div><ul class="muted" style="margin:0; padding-right: 5mm;"><li>استخدم HTTPS لكل اتصال عبر الشبكة.</li><li>لا تضع مفتاح API داخل الواجهة أو مستودع الكود أو سجلات الأخطاء.</li><li>لا تعيد إرسال نفس الطلب عند انقطاع الشبكة بعد استلام <code>invoice_number</code>.</li><li>اضبط مهلة الاتصال، وزِد الفاصل بين طلبات الحالة عند تأخر التنفيذ.</li><li>عند تدوير المفتاح من الإدارة، يتوقف المفتاح السابق فورًا. احفظ المفتاح الجديد الذي يظهر عند إصداره في Secret Manager.</li><li>أرسل <code>Idempotency-Key</code> فريدًا لكل تحويل. إعادة المفتاح مع البيانات نفسها تعيد النتيجة المحفوظة دون خصم جديد، واستخدامه لبيانات مختلفة يُرفض.</li></ul></div>
             <div class="callout"><strong>الدعم الفني</strong><br>واتساب فقط: <code>01108172258</code><br><span class="small">عند التواصل أرسل رقم الحساب ورقم الفاتورة <code>invoice_number</code> ووصفًا مختصرًا للمشكلة. لا ترسل مفتاح API في الرسائل.</span></div>
         </div>
-        <p class="small muted" style="margin-top: 2mm;">هذه وثيقة تشغيل مخصصة لحساب <strong><%= account.name %></strong>. أي تغيير على حالة الحساب أو مفتاحه أو أسعار خدماته يتطلب إصدار نسخة محدثة من الوثيقة.</p>
+        <% if (!generalGuide) { %><p class="small muted" style="margin-top: 2mm;">هذه وثيقة تشغيل مخصصة لحساب <strong><%= account.name %></strong>. أي تغيير على حالة الحساب أو مفتاحه أو أسعار خدماته يتطلب إصدار نسخة محدثة من الوثيقة.</p><% } %>
+    </section>
+    <section class="page">
+        <div class="brand-line"></div>
+        <p class="chapter">دليل التشغيل · بعد أول طلب</p>
+        <h2>كيف تستأنف المتابعة عند انقطاع الرد؟</h2>
+        <table class="field-table"><thead><tr><th>ما الذي وصل إلى نظامك؟</th><th>تصرف خادم التاجر</th></tr></thead><tbody>
+            <tr><td>رقم فاتورة وحالة جارية</td><td>اعرض الحالة الحالية واستعلم عن نفس الفاتورة. زِد الفاصل بين الاستعلامات تدريجيًا عند التأخير.</td></tr>
+            <tr><td>أُرسل الطلب بمفتاح تكرار وانقطع الاتصال</td><td>اقرأ الجسم والمفتاح المحفوظين لديك. أعد نفس الطلب بنفس المفتاح لاستعادة الرد. إذا ورد <code>Idempotency-Replayed: true</code> احفظ الفاتورة وتابع حالتها.</td></tr>
+            <tr><td>لا توجد فاتورة ولا مفتاح تكرار في الطلب الأصلي</td><td>طابق الطلب مع الإدارة قبل محاولة أخرى. قد يكون قد سُجّل بالفعل.</td></tr>
+            <tr><td><code>403 SYSTEM_CLOSED</code></td><td>الاستقبال متوقف. استمر في متابعة الفواتير المفتوحة، وانتظر إعادة فتح الاستقبال لإنشاء تحويل جديد.</td></tr>
+            <tr><td><code>429</code> أو <code>503</code></td><td>خفّض وتيرة المحاولات وتحقّق من آخر طلب. احتفظ بالمفتاح والبيانات حتى تتضح النتيجة.</td></tr>
+        </tbody></table>
+        <h3><%= sandboxGuide ? 'مرجع لاختبار مستقل · تسليم Webhook' : 'استقبال إشعار Webhook عند تفعيله للحساب' %></h3>
+        <ol class="steps">
+            <li>في صفحة Webhooks، سجّل عنوان <code>HTTPS</code> لخادمك واختر الأحداث المطلوبة. من أحداث التحويلات <code>transfer.created</code> و<code>transfer.completed</code> و<code>transfer.cancelled</code>.</li>
+            <li>قبل المعالجة تحقّق من <code>x-ahrampay-signature</code> بمقارنة توقيع <code>HMAC-SHA256</code> باستخدام سر الاشتراك على <code>timestamp.rawBody</code>. استخدم التوقيت من <code>x-ahrampay-timestamp</code> والجسم الأصلي كما وصل.</li>
+            <li>احفظ <code>x-ahrampay-event-id</code> مع التحديث مرة واحدة، ثم أعد <code>2xx</code>. عند تأخر الإشعار استأنف الاستعلام بفاتورتك. لقراءة الأسعار مباشرة اطلب <code>GET /rates</code>.</li>
+        </ol>
+        <p class="callout">قبل تشغيل الربط الفعلي، تأكد في بيئة الاختبار أن طلب البنك أعاد فاتورة، وأن الاستعلام وجدها في حسابك، وأن تكرار الطلب بنفس المفتاح أعاد الفاتورة نفسها وخصمًا واحدًا.</p>
     </section>
 </body>
 </html>

@@ -2,8 +2,9 @@
 
 const crypto = require('crypto');
 const mongoose = require('mongoose');
-const ClientCompany = require('../models/ClientCompany');
 const Tenant = require('../models/Tenant');
+const { assertSandboxDatabase } = require('../utils/sandboxDatabase');
+const initializeMerchantSandbox = require('./initializeMerchantSandbox');
 
 let sandboxConnectionPromise = null;
 
@@ -20,16 +21,21 @@ const sandboxConfiguration = () => {
         error.code = 'SANDBOX_NOT_CONFIGURED';
         throw error;
     }
-    if (!/^https?:\/\//i.test(apiOrigin)) {
+    let endpoint;
+    try { endpoint = new URL(apiOrigin); } catch { /* handled below */ }
+    const localHttp = endpoint?.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(endpoint.hostname);
+    const mainOrigins = [process.env.PUBLIC_APP_URL, process.env.APP_URL].filter(Boolean).map(value => {
+        try { return new URL(value).origin; } catch { return null; }
+    });
+    if (!endpoint || (endpoint.protocol !== 'https:' && !localHttp) ||
+        endpoint.username || endpoint.password || endpoint.pathname !== '/' || endpoint.search || endpoint.hash ||
+        ['ahrampay.com', 'www.ahrampay.com'].includes(endpoint.hostname.replace(/\.$/, '')) ||
+        mainOrigins.includes(endpoint.origin)) {
         const error = new Error('SANDBOX_API_URL_INVALID');
         error.code = 'SANDBOX_API_URL_INVALID';
         throw error;
     }
-    if (mongoUri === productionUri || !/\/ahram_pay_sandbox(?:\?|$)/i.test(mongoUri)) {
-        const error = new Error('SANDBOX_DATABASE_UNSAFE');
-        error.code = 'SANDBOX_DATABASE_UNSAFE';
-        throw error;
-    }
+    assertSandboxDatabase(mongoUri, productionUri);
 
     const balance = Number(process.env.SANDBOX_DEFAULT_MERCHANT_BALANCE);
     return {
@@ -45,11 +51,19 @@ const getSandboxModels = async (mongoUri) => {
         sandboxConnectionPromise = mongoose.createConnection(mongoUri, {
             serverSelectionTimeoutMS: 7000,
             maxPoolSize: 5
-        }).asPromise().then((connection) => ({
-            connection,
-            ClientCompany: connection.model('ClientCompany', ClientCompany.schema),
-            Tenant: connection.model('Tenant', Tenant.schema)
-        })).catch((error) => {
+        }).asPromise().then(async (connection) => {
+            try {
+                await initializeMerchantSandbox(connection, mongoUri);
+                return {
+                    connection,
+                    ClientCompany: connection.models.ClientCompany,
+                    Tenant: connection.model('Tenant', Tenant.schema)
+                };
+            } catch (error) {
+                await connection.close();
+                throw error;
+            }
+        }).catch((error) => {
             sandboxConnectionPromise = null;
             const unavailable = new Error('SANDBOX_DATABASE_UNREACHABLE');
             unavailable.code = 'SANDBOX_DATABASE_UNREACHABLE';
@@ -96,8 +110,7 @@ const provisionSandboxMerchant = async ({ account, accountType }) => {
     if (!merchant) {
         merchant = new SandboxCompany({
             tenantId: tenant._id,
-            name: `Sandbox - ${clean(account.name) || accountType}`,
-            phone: clean(account.phone) || '0000000000',
+            name: `Sandbox - ${accountType} ${sourceId.slice(-8)}`,
             accountCode: `SBX${sourceId.toUpperCase()}`,
             balance: config.defaultBalance,
             tier: Number(account.tier) || 3,
@@ -110,10 +123,7 @@ const provisionSandboxMerchant = async ({ account, accountType }) => {
                 productionAccountType: accountType
             },
             businessProfile: {
-                contactName: clean(account.businessProfile?.contactName) || clean(account.name),
-                email: clean(account.businessProfile?.email),
-                city: clean(account.businessProfile?.city),
-                address: clean(account.businessProfile?.address),
+                contactName: 'Sandbox Integration Contact',
                 registrationNumber: `SANDBOX-${sourceId.slice(-8).toUpperCase()}`
             }
         });

@@ -1,0 +1,279 @@
+{
+  "info": {
+    "name": "أهرام Pay | اختبار ربط البنك والبريد",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "استخدم حسابًا تجريبيًا. ضع رابط الاختبار شاملاً /api/v1/merchant في baseUrl والمفتاح في متغير محلي سري apiKey. افحص الرصيد والأسعار، ثم اختر طلب إرسال واحدًا وعيّن مفتاحه الفريد للمرة الأولى. احتفظ بالمفتاح والجسم نفسيهما عند استعادة الرد. تستبدل كل عملية مقبولة متغير المجموعة invoice بفاتورتها. احفظ الفاتورة مع طلبك قبل بدء تجربة أخرى."
+  },
+  "auth": {
+    "type": "apikey",
+    "apikey": [
+      {
+        "key": "key",
+        "value": "x-api-key",
+        "type": "string"
+      },
+      {
+        "key": "value",
+        "value": "{{apiKey}}",
+        "type": "string"
+      },
+      {
+        "key": "in",
+        "value": "header",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://sandbox.example.invalid/api/v1/merchant"
+    },
+    {
+      "key": "bankOrderKey",
+      "value": "demo-bank-001"
+    },
+    {
+      "key": "postalAccountOrderKey",
+      "value": "demo-post-account-001"
+    },
+    {
+      "key": "postalCardOrderKey",
+      "value": "demo-post-card-001"
+    }
+  ],
+  "item": [
+    {
+      "name": "رصيد حساب الاختبار",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/balance",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "balance"
+          ]
+        },
+        "description": "طابق اسم التاجر ورصيده قبل الإرسال."
+      }
+    },
+    {
+      "name": "أسعار الخدمات",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/rates",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "rates"
+          ]
+        },
+        "description": "اقرأ سعر الخدمة من data.service_rates."
+      }
+    },
+    {
+      "name": "تحويل بنكي برقم من 11 خانة",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.unset('invoice');"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Transfer accepted with an invoice', function () {",
+              "    pm.expect(pm.response.code).to.equal(200);",
+              "    const body = pm.response.json();",
+              "    pm.expect(body.status).to.equal('success');",
+              "    pm.expect(body.data.invoice_number).to.be.a('string').and.not.empty;",
+              "    pm.collectionVariables.set('invoice', body.data.invoice_number);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "url": {
+          "raw": "{{baseUrl}}/transfer",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "transfer"
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{bankOrderKey}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"target_number\": \"01000000000\",\n  \"amount\": 1000,\n  \"transfer_type\": \"bank_account\",\n  \"bank_code\": \"nbe\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "غيّر bank_code إلى البنك المقصود. يسجل API الرقم والبنك. تستخدم البوابة للطرق التي تحتاج نوع حساب أو عنوان IPA أو IBAN."
+      }
+    },
+    {
+      "name": "بريد حساب | مثال لصيغة API",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.unset('invoice');"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Transfer accepted with an invoice', function () {",
+              "    pm.expect(pm.response.code).to.equal(200);",
+              "    const body = pm.response.json();",
+              "    pm.expect(body.status).to.equal('success');",
+              "    pm.expect(body.data.invoice_number).to.be.a('string').and.not.empty;",
+              "    pm.collectionVariables.set('invoice', body.data.invoice_number);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "url": {
+          "raw": "{{baseUrl}}/transfer",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "transfer"
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{postalAccountOrderKey}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"target_number\": \"01000000000\",\n  \"amount\": 1000,\n  \"transfer_type\": \"post_account\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "اختبار تسجيل طلب فقط. الحساب الكامل من 15 رقمًا والاسم الثلاثي يُدخلان في البوابة."
+      }
+    },
+    {
+      "name": "بريد بطاقة | مثال لصيغة API",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.unset('invoice');"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Transfer accepted with an invoice', function () {",
+              "    pm.expect(pm.response.code).to.equal(200);",
+              "    const body = pm.response.json();",
+              "    pm.expect(body.status).to.equal('success');",
+              "    pm.expect(body.data.invoice_number).to.be.a('string').and.not.empty;",
+              "    pm.collectionVariables.set('invoice', body.data.invoice_number);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "url": {
+          "raw": "{{baseUrl}}/transfer",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "transfer"
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{postalCardOrderKey}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"target_number\": \"01000000000\",\n  \"amount\": 1000,\n  \"transfer_type\": \"post_card\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "اختبار تسجيل طلب فقط. نموذج البوابة يجمع الاسم والهوية والمحافظة والصورة."
+      }
+    },
+    {
+      "name": "حالة آخر فاتورة اختبار",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/status/{{invoice}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "status",
+            "{{invoice}}"
+          ]
+        },
+        "description": "استخدم رقم فاتورة الإنشاء واقرأ data.status. يمكنك تعيين invoice يدويًا لتتبع فاتورة أقدم."
+      }
+    }
+  ]
+}

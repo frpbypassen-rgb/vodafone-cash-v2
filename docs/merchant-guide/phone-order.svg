@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="305" viewBox="0 0 960 305" role="img" aria-labelledby="t">
+  <title id="t">قراءة استجابة عملية هاتف تجريبية وحساب تكلفتها الافتراضية</title>
+  <rect width="960" height="305" rx="18" fill="#eff6f5"/>
+  <rect x="577" y="28" width="352" height="250" rx="17" fill="#153b48"/>
+  <g font-family="Tahoma,Arial,sans-serif" text-anchor="middle">
+    <text x="753" y="73" direction="rtl" font-size="21" fill="#a7ead5">طلب إلى رقم هاتف</text>
+    <text x="753" y="127" font-size="35" font-weight="bold" fill="#fff">01000000000</text>
+    <path d="M610 151h285" stroke="#44717c"/>
+    <text x="753" y="193" font-size="27" fill="#fff">1,000 EGP</text>
+    <text x="753" y="238" direction="rtl" font-size="19" fill="#c2dce0">البنك الأهلي المصري</text>
+    <path d="M551 151h-49m12-10-12 10 12 10" fill="none" stroke="#08766a" stroke-width="4"/>
+  </g>
+  <rect x="31" y="28" width="446" height="250" rx="17" fill="#fff" stroke="#bfd5d6" stroke-width="2"/>
+  <g font-family="Tahoma,Arial,sans-serif" text-anchor="middle"><text x="254" y="74" direction="rtl" font-size="22" fill="#183e4e">مثال على ردّ القبول</text>
+    <text x="254" y="118" font-size="29" font-weight="bold" fill="#123c49">ATT-2611-0001</text>
+    <rect x="178" y="140" width="152" height="38" rx="19" fill="#fff1d6"/><text x="254" y="165" font-size="18" fill="#755318">pending</text>
+    <text x="254" y="218" direction="rtl" font-size="18" fill="#3b6068">بتطبيق سعر افتراضي ٥ جنيهات للدينار</text>
+    <text x="254" y="249" font-size="21" fill="#076c62" font-weight="bold">1,000 ÷ 5 = 200 LYD</text>
+  </g>
+</svg>

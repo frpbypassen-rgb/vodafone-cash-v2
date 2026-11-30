@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="375" viewBox="0 0 960 375" role="img" aria-labelledby="title desc">
+  <title id="title">رحلة التحويل من خادم الشركة إلى المنفذ</title>
+  <desc id="desc">يرسل خادم الشركة طلبًا إلى أهرام، ويستلم رقم الفاتورة. يتابع حالة الفاتورة أثناء التنفيذ.</desc>
+  <defs>
+    <linearGradient id="bg" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#132e41"/><stop offset="1" stop-color="#123c47"/></linearGradient>
+    <marker id="go" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M1 1l7 4-7 4" fill="none" stroke="#72e6ce" stroke-width="2"/></marker>
+    <marker id="back" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M1 1l7 4-7 4" fill="none" stroke="#f0bd79" stroke-width="2"/></marker>
+  </defs>
+  <rect width="960" height="375" rx="20" fill="url(#bg)"/>
+  <g fill="none" stroke="#76a7ad" opacity=".22"><path d="M0 47h730l38-35h192M0 332h178l32 26h750"/><circle cx="142" cy="46" r="5"/><circle cx="695" cy="357" r="5"/></g>
+  <g fill="#153e4d" stroke="#45838b" stroke-width="2">
+    <rect x="718" y="92" width="184" height="145" rx="18"/><rect x="377" y="82" width="206" height="165" rx="20" fill="#1a5557" stroke="#77d6bd"/><rect x="58" y="92" width="184" height="145" rx="18"/>
+  </g>
+  <g fill="none" stroke="#a1f0d7" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="789" y="113" width="42" height="14" rx="3"/><rect x="789" y="134" width="42" height="15" rx="3"/><path d="M817 120h5m-5 21h5"/>
+    <path d="M456 112h45v37l-6-4-7 4-7-4-7 4-7-4-11 4zM467 122h22m-22 9h14"/>
+    <path d="M125 129l25-14 25 14M128 131h44m-38 7v13m16-13v13m16-13v13m-40 6h48"/>
+  </g>
+  <g font-family="Tahoma,Arial,sans-serif" text-anchor="middle" direction="rtl">
+    <g fill="#fff" font-size="23" font-weight="bold"><text x="810" y="187">خادم الشركة</text><text x="480" y="188">الأهرام Pay</text><text x="150" y="187">المنفّذ</text></g>
+    <g fill="#b8d9dd" font-size="16"><text x="810" y="215">يحفظ مرجع الطلب</text><text x="480" y="216">تُصدر رقم الفاتورة</text><text x="150" y="215">يسجّل النتيجة</text></g>
+    <g fill="#d4faf1" font-size="18"><text x="650" y="118">طلب تحويل</text><text x="309" y="118">توجيه</text></g>
+    <g fill="#f4cc92" font-size="17"><text x="650" y="182">رقم الفاتورة</text><text x="309" y="182">نتيجة التنفيذ</text></g>
+    <text x="480" y="314" fill="#e1f1f1" font-size="20">يستعلم التاجر برقم الفاتورة حتى تُسجَّل النتيجة النهائية</text>
+  </g>
+  <g fill="none" stroke-width="3"><path d="M705 141H596M364 141H255" stroke="#72e6ce" marker-end="url(#go)"/><path d="M596 197H705M255 197H364" stroke="#f0bd79" marker-end="url(#back)"/></g>
+</svg>

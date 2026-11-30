@@ -8,6 +8,9 @@ const mongoose = require('mongoose');
 const Tenant = require('../models/Tenant');
 const ClientCompany = require('../models/ClientCompany');
 const Settings = require('../models/Settings');
+const { assertSandboxDatabase } = require('../utils/sandboxDatabase');
+const { hashKey } = require('../utils/merchantIntegrationPolicy');
+const initializeMerchantSandbox = require('../services/initializeMerchantSandbox');
 
 const optionValue = (flag, fallback = '') => {
     const index = process.argv.indexOf(flag);
@@ -24,9 +27,7 @@ const requireStaging = () => {
         throw new Error('This script may run only with NODE_ENV=staging.');
     }
     const uri = String(process.env.MONGO_URI || '').trim();
-    if (!uri || /ahram_pay_sandbox/i.test(uri) === false) {
-        throw new Error('MONGO_URI must reference the dedicated ahram_pay_sandbox database.');
-    }
+    assertSandboxDatabase(uri);
     return uri;
 };
 
@@ -38,6 +39,7 @@ async function main() {
     const rotateKey = process.argv.includes('--rotate-key');
 
     await mongoose.connect(mongoUri, { retryWrites: false });
+    await initializeMerchantSandbox(mongoose.connection, mongoUri);
 
     const tenant = await Tenant.findOneAndUpdate(
         { slug: tenantSlug },
@@ -50,17 +52,17 @@ async function main() {
                 'features.enableMobileAPI': false
             }
         },
-        { upsert: true, new: true, setDefaultsOnInsert: true }
+        { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true }
     );
 
     await Settings.findOneAndUpdate(
         {},
         { $setOnInsert: { isManualClosed: false, autoRouteEnabled: false } },
-        { upsert: true, new: true, setDefaultsOnInsert: true }
+        { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true }
     );
 
     let company = await ClientCompany.findOne({ tenantId: tenant._id, name: companyName });
-    let apiKey = company ? company.token : crypto.randomBytes(32).toString('hex');
+    let apiKey;
     if (!company) {
         company = new ClientCompany({
             tenantId: tenant._id,
@@ -69,25 +71,28 @@ async function main() {
             balance,
             tier: 3,
             status: 'active',
-            token: apiKey,
+            sandboxSource: { reference: 'local:' + hashKey(companyName) },
             businessProfile: { contactName: 'Sandbox Integration Contact' }
         });
-    } else {
-        company.status = 'active';
-        company.balance = balance;
-        if (rotateKey) {
-            apiKey = crypto.randomBytes(32).toString('hex');
-            company.token = apiKey;
-        }
     }
-    await company.save();
+    if (company.isNew || rotateKey) {
+        apiKey = 'ahr_' + crypto.randomBytes(32).toString('hex');
+        company.token = undefined;
+        company.merchantApiKeyHash = hashKey(apiKey);
+        company.set('integrationAccess.apiEnabled', true);
+        company.set('integrationAccess.keyDisabled', false);
+        company.set('integrationAccess.keyCreatedAt', new Date());
+        company.set('integrationAccess.keyHint', apiKey.slice(-6));
+        await company.save();
+    }
 
     const baseUrl = String(process.env.PUBLIC_APP_URL || 'https://sandbox-api.ahrampay.com').replace(/\/$/, '');
     console.log('\nSandbox merchant is ready. Store this key in the partner secret manager only.');
     console.log(`Base URL: ${baseUrl}/api/v1/merchant`);
     console.log(`Merchant: ${company.name}`);
     console.log(`Balance: ${company.balance}`);
-    console.log(`API key: ${apiKey}`);
+    if (apiKey) console.log(`API key: ${apiKey}`);
+    else console.log('Existing account preserved. Use --rotate-key to issue a new credential.');
 }
 
 main()

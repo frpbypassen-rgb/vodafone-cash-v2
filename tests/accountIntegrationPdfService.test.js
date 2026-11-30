@@ -111,6 +111,46 @@ describe('Account integration PDF document data', () => {
         expect(html).toContain('BANK_INVALID');
     });
 
+    test('keeps the public guide and Postman requests aligned with the documented bank and postal payloads', () => {
+        const data = buildIntegrationDocumentData({
+            account,
+            accountType: 'company',
+            apiKey: 'private-fixture-key',
+            apiOrigin: 'https://sandbox.example.invalid',
+            environment: 'sandbox'
+        });
+        const template = fs.readFileSync(path.join(__dirname, '../views/account_integration_pdf.ejs'), 'utf8');
+        const html = ejs.render(template, { ...data, publicGuide: true });
+        expect(html).not.toContain(data.account.apiKey);
+        expect(html).not.toContain(account.phone);
+        expect(html).toContain('Idempotency-Key: &lt;ORDER_KEY&gt;');
+        for (const method of ['الموبايل', 'IPA', 'رقم حساب محلي', 'IBAN', 'بطاقة بنكية', 'post_account', 'post_card'])
+            expect(html).toContain(method);
+        for (const [, anchor] of html.matchAll(/href="#([^"]+)"/g)) expect(html).toContain('id="' + anchor + '"');
+        for (const figure of Object.values(data.figures)) {
+            expect(html).toContain('src="' + figure + '"');
+            const bytes = Buffer.from(figure.split(',')[1], 'base64');
+            if (figure.startsWith('data:image/png;')) expect(bytes.subarray(1, 4).toString()).toBe('PNG');
+            else expect(bytes.toString('utf8')).toContain('<svg');
+        }
+        expect(html).toContain('0012345678901234');
+
+        const collection = require('../docs/AhramPay-Merchant-Bank-Post.postman_collection.json');
+        expect(collection.auth.apikey).toContainEqual({ key: 'key', value: 'x-api-key', type: 'string' });
+        const sends = collection.item.filter(item => item.request.method === 'POST');
+        const bodies = sends.map(item => JSON.parse(item.request.body.raw));
+        expect(bodies.map(body => body.transfer_type)).toEqual(['bank_account', 'post_account', 'post_card']);
+        for (const [index, item] of sends.entries()) {
+            const body = bodies[index];
+            const service = data.services.find(entry => entry.key === body.transfer_type);
+            expect(body).toEqual(JSON.parse(service.requestJson));
+            expect(item.request.url.raw).toBe('{{baseUrl}}/transfer');
+            expect(item.request.header.some(header => header.key === 'Idempotency-Key')).toBe(true);
+        }
+        expect(collection.item.filter(item => item.request.method === 'GET').map(item => item.request.url.raw))
+            .toEqual(['{{baseUrl}}/balance', '{{baseUrl}}/rates', '{{baseUrl}}/status/{{invoice}}']);
+    });
+
     test('uses a configured public origin before forwarded request headers', () => {
         const previous = process.env.PUBLIC_APP_URL;
         process.env.PUBLIC_APP_URL = 'https://api.power-pay.example/';
@@ -140,5 +180,14 @@ describe('Account integration PDF document data', () => {
         expect(documentData.environment).toMatchObject({ isSandbox: true, label: 'بيئة الاختبار المعزولة' });
         expect(documentData.api.basePath).toBe(`https://sandbox-api.example.test${API_PATH}`);
         expect(documentData.examples.balanceCurl).not.toContain('sandbox-key-456');
+        const template = fs.readFileSync(path.join(__dirname, '../views/account_integration_pdf.ejs'), 'utf8');
+        const html = ejs.render(template, documentData);
+        expect(html).toContain('id="sandbox-trial"');
+        expect(html).toContain('Idempotency-Replayed: true');
+        expect(html).toContain('data.reference_id');
+        expect(html).toContain('GET /rates في البيئة نفسها');
+        expect(html).not.toContain('class="service-rate"');
+        expect(html.split('sandbox-key-456')).toHaveLength(2);
+        expect(ejs.render(template, { ...documentData, publicGuide: true })).not.toContain('id="sandbox-trial"');
     });
 });

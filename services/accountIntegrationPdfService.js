@@ -1,5 +1,7 @@
 'use strict';
 
+const fs = require('node:fs');
+const path = require('node:path');
 const {
     findBrowserExecutable,
     getSharedBrowser,
@@ -21,6 +23,10 @@ const API_PATH = '/api/v1/merchant';
 const MERCHANT_TRANSFER_MIN_AMOUNT = 100;
 const MERCHANT_TRANSFER_MAX_AMOUNT = 50000;
 const SAMPLE_TARGET = '01000000000';
+const guideFigure = (file, mime) => {
+    const bytes = fs.readFileSync(path.join(__dirname, '../docs/merchant-guide', file));
+    return `data:${mime};base64,${bytes.toString('base64')}`;
+};
 const SERVICE_REQUEST_NOTES = Object.freeze({
     vodafone: 'أرسل رقم المحفظة المستفيدة في target_number. يمكن تحديد رقم واتساب مستقل لاستلام الإيصال.',
     post_account: 'استخدم رمز بريد الحساب. إذا كان معرّف الحساب البريدي لا يطابق شرط 11 رقمًا، نسّق مسار الإدخال مع الإدارة قبل الإرسال.',
@@ -80,6 +86,13 @@ const buildIntegrationDocumentData = ({
 
     return {
         logoDataUri: logoDataUri(),
+        figures: {
+            journey: guideFigure('transfer-journey.svg', 'image/svg+xml'),
+            phone: guideFigure('phone-order.svg', 'image/svg+xml'),
+            account: guideFigure('account-entry.png', 'image/png'),
+            postalAccount: guideFigure('postal-account.png', 'image/png'),
+            postalCard: guideFigure('postal-card.png', 'image/png')
+        },
         generatedAt,
         documentNumber: `${isSandbox ? 'SBX-API' : 'API'}-${documentPrefix}-${reference}-${datePart}`,
         environment: {
@@ -126,13 +139,13 @@ const buildIntegrationDocumentData = ({
         banks: EGYPTIAN_BANKS,
         examples: {
             balanceCurl: `curl --request GET "${basePath}/balance" \\\n  --header "x-api-key: <API_KEY>" \\\n  --header "Accept: application/json"`,
-            transferCurl: `curl --request POST "${basePath}/transfer" \\\n  --header "x-api-key: <API_KEY>" \\\n  --header "Content-Type: application/json" \\\n  --header "Accept: application/json" \\\n  --data '{\n    "target_number": "01012345678",\n    "amount": 1000,\n    "transfer_type": "vodafone",\n    "whatsapp_number": "01108172258"\n  }'`,
+            transferCurl: `curl --request POST "${basePath}/transfer" \\\n  --header "x-api-key: <API_KEY>" \\\n  --header "Idempotency-Key: <ORDER_KEY>" \\\n  --header "Content-Type: application/json" \\\n  --header "Accept: application/json" \\\n  --data '{\n    "target_number": "01012345678",\n    "amount": 1000,\n    "transfer_type": "bank_account",\n    "bank_code": "nbe",\n    "whatsapp_number": "01100000000"\n  }'`,
             statusCurl: `curl --request GET "${basePath}/status/ATT-2608-0001" \\\n  --header "x-api-key: <API_KEY>" \\\n  --header "Accept: application/json"`,
             transferJson: JSON.stringify({
                 target_number: '01012345678',
                 amount: 1000,
                 transfer_type: 'vodafone',
-                whatsapp_number: '01108172258'
+                whatsapp_number: '01100000000'
             }, null, 2),
             transferResponse: JSON.stringify({
                 status: 'success',
@@ -143,7 +156,7 @@ const buildIntegrationDocumentData = ({
                     exchange_rate: 5.95,
                     cost_lyd: 168.067,
                     balance: 9831.933,
-                    receipt_whatsapp_number: '201108172258',
+                    receipt_whatsapp_number: '201100000000',
                     executor_name: 'مجموعة التنفيذ',
                     executor_number: null,
                     executed_numbers: [],
@@ -210,7 +223,7 @@ const generateAccountIntegrationPdf = async (app, documentData) => {
             headerTemplate: '<div></div>',
             footerTemplate: `
                 <div style="width:100%;padding:0 10mm;font-family:Arial,sans-serif;font-size:8px;color:#52616b;display:flex;justify-content:space-between;direction:rtl;">
-                    <span>Power Pay AL-Ahram | وثيقة ربط API خاصة</span>
+                    <span>Power Pay AL-Ahram | ${documentData.publicGuide ? 'دليل ربط التاجر' : 'وثيقة ربط API خاصة'}</span>
                     <span>صفحة <span class="pageNumber"></span> من <span class="totalPages"></span></span>
                 </div>
             `
