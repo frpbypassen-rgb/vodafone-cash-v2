@@ -54,6 +54,7 @@ async function main() {
     fs.writeFileSync(env.DOTENV_CONFIG_PATH, '# Local sandbox\n', { mode: 0o600 });
     replica = await MongoMemoryReplSet.create({
         binary: { version: '7.0.24' },
+        instanceOpts: [{ launchTimeout: 60000 }],
         replSet: { name: 'rsSandbox', count: 1, ip: bind, storageEngine: 'wiredTiger' }
     });
     env.MONGO_URI = replica.getUri('ahram_pay_sandbox');

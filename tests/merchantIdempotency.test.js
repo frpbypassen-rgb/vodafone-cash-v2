@@ -27,6 +27,7 @@ let repl, app;
 jest.setTimeout(120000);
 beforeAll(async () => {
     repl = await MongoMemoryReplSet.create({
+        instanceOpts: [{ launchTimeout: 60000 }],
         replSet: { count: 1, storageEngine: 'wiredTiger' },
     });
     await mongoose.connect(repl.getUri());
@@ -44,7 +45,7 @@ beforeAll(async () => {
 });
 afterAll(async () => {
     await mongoose.disconnect();
-    await repl.stop();
+    if (repl) await repl.stop();
 });
 beforeEach(async () => {
     await Promise.all([
