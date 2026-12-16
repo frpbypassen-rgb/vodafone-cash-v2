@@ -261,27 +261,20 @@ curl --request GET "<%= api.ratesUrl %>" --header "x-api-key: &lt;API_KEY&gt;"</
     <section class="page">
         <div class="brand-line"></div>
         <h2 id="bank-post">كيف ترسل تحويلًا بنكيًا أو بريديًا؟</h2>
-        <p class="section-intro">ابدأ بالبيانات الموجودة لديك. في واجهة التاجر وجهة واحدة من 11 رقمًا، وفي البوابة نموذج يجمع اسم المستفيد وطريقة التنفيذ ومستندات البريد.</p>
-        <div class="decision-origin">ما البيانات اللازمة لإيصال المبلغ؟</div>
-        <div class="decision-fork" aria-hidden="true"></div>
-        <div class="decision" aria-label="اختيار قناة الإرسال">
-            <div><strong>وجهة من 11 رقمًا</strong>يمكن اختبار طلب التاجر برقم اتفقت مع الإدارة على طريقة تنفيذه. اختر رمز الخدمة، وأضف رمز البنك للطلب البنكي.</div>
-            <div><strong>حساب كامل أو عنوان أو مستند</strong>اختر الطريقة المطابقة في بوابة الشركات. احتفظ ببيانات الوجهة كاملة؛ اقتطاع الأرقام أو استبدالها برقم هاتف قد يوجّه الطلب إلى مستفيد خاطئ.</div>
-        </div>
-        <h3>طرق التحويل البنكي</h3>
-        <table class="field-table"><thead><tr><th>طريقة المستفيد</th><th>كيف تدخل العملية؟</th></tr></thead><tbody>
-            <tr><td>رقم الموبايل</td><td>في API أرسل <code>bank_account</code> مع <code>target_number</code> من 11 رقمًا و<code>bank_code</code>. يسجل الطلب الرقم والبنك فقط. إذا احتجت إلى إثبات أن الطريقة «موبايل»، حددها في البوابة.</td></tr>
-            <tr><td>عنوان الدفع IPA / إنستاباي</td><td>في البوابة اختر «عنوان الدفع (IPA)»، وأدخل العنوان واسم المستفيد. واجهة التاجر لا تحفظ العنوان أو طريقة الدفع.</td></tr>
-            <tr><td>رقم حساب محلي</td><td>في البوابة اختر «حساب بنكي»، وحدّد البنك وأدخل الحساب كاملًا (5 إلى 34 رقمًا) والاسم. حتى الحساب المكوّن من 11 رقمًا لا تميّزه الواجهة الخارجية كحساب محلي.</td></tr>
-            <tr><td>الحساب الدولي IBAN</td><td>في البوابة اختر «حساب مصرفي دولي»، ثم البنك واسم المستفيد والـIBAN الكامل. لا ترسل IBAN في حقل الهاتف.</td></tr>
-            <tr><td>بطاقة بنكية</td><td>هذا الخيار معطّل حاليًا. اختر طريقة أخرى مدعومة يتفق عليها المستفيد.</td></tr>
+        <p class="section-intro">اختر مسار POST حسب بيانات المستفيد. المسارات أدناه تبدأ بعد <code>/api/v1/merchant</code>.</p>
+        <table class="field-table"><thead><tr><th>الطريقة</th><th>المسار</th><th>صيغة الوجهة</th></tr></thead><tbody>
+            <tr><td>هاتف</td><td><code>/transfer/bank/mobile</code></td><td>١١ رقمًا.</td></tr>
+            <tr><td>حساب محلي</td><td><code>/transfer/bank/account</code></td><td>من ٥ إلى ٣٤ رقمًا.</td></tr>
+            <tr><td>IBAN</td><td><code>/transfer/bank/iban</code></td><td>من ٥ إلى ٣٤ خانة تجمع الحروف الإنجليزية والأرقام.</td></tr>
+            <tr><td>عنوان إنستاباي IPA</td><td><code>/transfer/bank/ipa</code></td><td>عنوان دفع مثل <code>demo@instapay</code>.</td></tr>
         </tbody></table>
+        <p>أرسل <code>target_number</code> كنص كامل، و<code>bank_code</code> من دليل البنوك، و<code>beneficiary_name</code> من كلمتين على الأقل، و<code>data_entry_acknowledged: true</code> بعد مراجعة البيانات. بطاقة البنك غير متاحة.</p>
         <h3>طريقتا التحويل البريدي</h3>
         <table class="field-table"><thead><tr><th>الخدمة</th><th>بيانات التنفيذ في البوابة</th><th>حدود الطلب الخارجي</th></tr></thead><tbody>
             <tr><td>بريد حساب<br><code>post_account</code></td><td>اسم المستفيد الثلاثي ورقم الحساب البريدي الكامل من 15 رقمًا.</td><td>يقبل الرمز ورقم وجهة من 11 رقمًا. استخدم البوابة لإرسال الحساب الكامل.</td></tr>
             <tr><td>بريد بطاقة<br><code>post_card</code></td><td>الاسم الثلاثي، الرقم القومي من 14 رقمًا، المحافظة وصورة وجه البطاقة.</td><td>لا توجد حقول لإرسال الهوية أو الصورة. استكمل العملية التي تحتاجهما في البوابة.</td></tr>
         </tbody></table>
-        <p class="callout">للإرسال من البوابة اختر الخدمة من «تحويل»، وأدخل البيانات ثم راجع القيمة والمستفيد قبل التأكيد. الحد الأدنى في نموذج البنك والبريد 500 جنيه. أما مسار API فيفحص نطاق 100 إلى 50,000 جنيه. مرور فحص الطلب لا يثبت اكتمال التنفيذ.</p>
+        <p class="callout">للإرسال من البوابة اختر الخدمة من «تحويل»، وأدخل البيانات ثم راجع القيمة والمستفيد قبل التأكيد. الحد الأدنى في نموذج البنك والبريد 500 جنيه. تقبل مسارات البنك المخصصة من 500 إلى 50,000 جنيه. نطاق المسار العام من 100 إلى 50,000 جنيه. مرور فحص الطلب لا يثبت اكتمال التنفيذ.</p>
     </section>
 
     <section class="page">
@@ -291,7 +284,7 @@ curl --request GET "<%= api.ratesUrl %>" --header "x-api-key: &lt;API_KEY&gt;"</
         <p class="section-intro">اتُّفق في هذا المثال على أن يستلم المنفّذ وجهة التحويل كرقم هاتف مع اسم البنك. اختر خدمة التحويل البنكي، حتى لو كان المعرّف رقم هاتف. اختيار خدمة المحافظ يغيّر طريقة التنفيذ.</p>
         <figure><img src="<%= figures.phone %>" alt="عملية بنكية تجريبية إلى رقم هاتف، مع رقم الفاتورة وحالة الانتظار وحساب التكلفة"><figcaption>الحساب والرقم والرد للتوضيح. عند سعر افتراضي قدره 5 جنيهات للدينار تكون تكلفة 1,000 جنيه هي 200 دينار. في الربط الفعلي اقرأ السعر المطبّق من الرد.</figcaption></figure>
         <div class="example-grid">
-            <div><h3>جسم الطلب</h3><pre class="code-block"><%= services.find(service => service.key === 'bank_account').requestJson %></pre></div>
+            <div><h3>جسم الطلب</h3><pre class="code-block"><%= bankMethods.find(service => service.method === 'mobile').requestJson %></pre></div>
             <div><h3>الحقول التي تحفظها من الرد</h3><pre class="code-block">{
   "invoice_number": "ATT-2611-0001",
   "status": "pending",
@@ -302,25 +295,23 @@ curl --request GET "<%= api.ratesUrl %>" --header "x-api-key: &lt;API_KEY&gt;"</
         </div>
         <ol class="steps">
             <li>اقرأ <code>GET /rates</code> واختر <code>data.service_rates.bank_account</code>. تحقّق من رصيد حساب الاختبار عبر <code>GET /balance</code>.</li>
-            <li>أرسل الجسم أعلاه إلى <code>POST /transfer</code> مع <code>x-api-key</code> و<code>Content-Type: application/json</code>. اربطه بمفتاح ثابت لهذا الطلب مثل <code>Idempotency-Key: demo-bank-001</code>.</li>
+            <li>أرسل الجسم أعلاه إلى <code>POST /transfer/bank/mobile</code> مع <code>x-api-key</code> و<code>Content-Type: application/json</code>. اربطه بمفتاح ثابت لهذا الطلب مثل <code>Idempotency-Key: demo-bank-001</code>.</li>
             <li>احفظ <code>data.invoice_number</code> ثم اطلب <code>GET /status/ATT-2611-0001</code> مستخدمًا الفاتورة الفعلية. إذا كانت الحالة <code>pending</code> أو <code>processing</code> أو <code>accepted</code>، تابع الاستعلام.</li>
         </ol>
-        <p class="callout">إذا كان مطلوبًا أن يُحفظ اسم المستفيد أو اختيار «رقم موبايل» صراحةً، استخدم نموذج التحويل البنكي في بوابة الشركات. طلب التاجر يحفظ الرقم ورمز البنك.</p>
+        <p class="callout">تُسجّل العملية بانتظار توجيه الإدارة إلى منفّذ مناسب. تحفظ الواجهة طريقة التحويل واسم المستفيد والبنك والوجهة.</p>
     </section>
 
     <section class="page case">
         <div class="brand-line"></div>
-        <p class="chapter">تطبيق عملي · بوابة الشركات</p>
+        <p class="chapter">تطبيق عملي · واجهة التاجر</p>
         <h2 id="case-account">٢. تحويل ٢٬٥٠٠ جنيه إلى رقم حساب بنكي</h2>
-        <p class="section-intro">لدى المستفيد رقم حساب يبدأ بصفرين في بنك مصر. تُدخل البيانات في البوابة حتى يصل إلى المنفّذ رقم الحساب كاملًا، والاسم والبنك وطريقة التحويل.</p>
+        <p class="section-intro">لدى المستفيد رقم حساب يبدأ بصفرين في بنك مصر. أرسل رقم الحساب كاملًا مع اسم المستفيد ورمز بنك مصر. يوضح النموذج كيف تظهر البيانات نفسها في البوابة.</p>
         <figure><img src="<%= figures.account %>" alt="حقول الحساب المحلي في بوابة الشركات تعرض بنك مصر والرقم الكامل والمبلغ"><figcaption>حقول من نموذج الشركة المحلي، جُمعت للشرح ببيانات تجريبية. حُسب المقابل الظاهر بسعر توضيحي قدره 5 جنيهات للدينار.</figcaption></figure>
-        <ol class="steps">
-            <li><strong>اختر الطريقة.</strong> افتح «تحويل»، ثم التحويل البنكي. اختر «حساب بنكي» من قائمة طريقة التحويل وحدّد «بنك مصر».</li>
-            <li><strong>أدخل الحساب كما أعطاه المستفيد.</strong> في هذا المثال <code>0012345678901234</code>، والاسم «مستفيد تجريبي». يقبل النموذج من 5 إلى 34 رقمًا واسمًا من كلمتين على الأقل. احفظ الأصفار في البداية.</li>
-            <li><strong>راجع المبلغ والوجهة.</strong> أدخل 2,500 جنيه، راجع المقابل بالدينار وأقرّ بصحة البيانات، ثم اضغط «مراجعة العملية». طابق الاسم والبنك والرقم مرة أخيرة قبل التأكيد.</li>
-            <li><strong>تابع من البوابة.</strong> افتح «العمليات» في حساب الشركة وابحث عن رقم العملية الذي سجّلته البوابة بعد التأكيد.</li>
-        </ol>
-        <p class="callout">مسار <code>POST /transfer</code> الحالي يقبل 11 رقمًا ويحفظ رقم الوجهة والبنك فقط. لا تُرسل هذا الحساب مقصوصًا، ولا تضف <code>bankMethod</code> أو اسم المستفيد إلى JSON على افتراض أنهما سيُحفظان.</p>
+        <% for (const bankMethod of bankMethods.filter(entry => entry.method !== "mobile")) { %>
+            <h3><%= bankMethod.label %> · <code>POST /transfer/bank/<%= bankMethod.method %></code></h3>
+            <pre class="code-block"><%= bankMethod.requestJson %></pre>
+        <% } %>
+        <p class="callout">استخدم مفتاح تكرار مستقل لكل عملية. تابع الفاتورة من <code>GET /status/{invoice_number}</code>. مثال IBAN يوضح الصيغة ببيانات اصطناعية.</p>
     </section>
 
     <section class="page case">
@@ -378,7 +369,7 @@ curl --request GET "<%= api.ratesUrl %>" --header "x-api-key: &lt;API_KEY&gt;"</
         <table class="field-table">
             <thead><tr><th>الحقل</th><th>النوع</th><th>إلزامي</th><th>الوصف والقيود</th></tr></thead>
             <tbody>
-                <tr><td><code>target_number</code></td><td><code>string</code></td><td>نعم</td><td>رقم المستفيد، ويجب أن يتكون من 11 رقمًا.</td></tr>
+                <tr><td><code>target_number</code></td><td><code>string</code></td><td>نعم</td><td>رقم من 11 خانة في المسار العام. في مسارات البنك المخصصة استخدم صيغة الوجهة المطابقة للطريقة.</td></tr>
                 <tr><td><code>amount</code></td><td><code>number</code></td><td>نعم</td><td>قيمة التحويل بالجنيه المصري من <strong><%= transferPolicy.minAmount %></strong> إلى <strong><%= transferPolicy.maxAmount.toLocaleString('en-US') %></strong> لكل عملية.</td></tr>
                 <tr><td><code>transfer_type</code></td><td><code>string</code></td><td>لا</td><td>نوع الخدمة. القيمة الافتراضية <code>vodafone</code> عند عدم إرساله.</td></tr>
                 <tr><td><code>bank_code</code></td><td><code>string</code></td><td>للتحويل البنكي</td><td>رمز البنك المستفيد من القائمة. يقبل الخادم <code>bank_name</code> كبديل.</td></tr>

@@ -124,7 +124,7 @@ describe('Account integration PDF document data', () => {
         expect(html).not.toContain(data.account.apiKey);
         expect(html).not.toContain(account.phone);
         expect(html).toContain('Idempotency-Key: &lt;ORDER_KEY&gt;');
-        for (const method of ['الموبايل', 'IPA', 'رقم حساب محلي', 'IBAN', 'بطاقة بنكية', 'post_account', 'post_card'])
+        for (const method of ['رقم هاتف', 'IPA', 'حساب محلي', 'IBAN', 'بطاقة البنك', 'post_account', 'post_card'])
             expect(html).toContain(method);
         for (const [, anchor] of html.matchAll(/href="#([^"]+)"/g)) expect(html).toContain('id="' + anchor + '"');
         for (const figure of Object.values(data.figures)) {
@@ -137,7 +137,7 @@ describe('Account integration PDF document data', () => {
 
         const collection = require('../docs/AhramPay-Merchant-Bank-Post.postman_collection.json');
         expect(collection.auth.apikey).toContainEqual({ key: 'key', value: 'x-api-key', type: 'string' });
-        const sends = collection.item.filter(item => item.request.method === 'POST');
+        const sends = collection.item.filter(item => item.request?.method === 'POST');
         const bodies = sends.map(item => JSON.parse(item.request.body.raw));
         expect(bodies.map(body => body.transfer_type)).toEqual(['bank_account', 'post_account', 'post_card']);
         for (const [index, item] of sends.entries()) {
@@ -147,7 +147,14 @@ describe('Account integration PDF document data', () => {
             expect(item.request.url.raw).toBe('{{baseUrl}}/transfer');
             expect(item.request.header.some(header => header.key === 'Idempotency-Key')).toBe(true);
         }
-        expect(collection.item.filter(item => item.request.method === 'GET').map(item => item.request.url.raw))
+        const bankFolder = collection.item.find(item => item.name === 'مسارات التحويل البنكي');
+        expect(bankFolder.item).toHaveLength(4);
+        for (const [index, { method, requestJson }] of data.bankMethods.entries()) {
+            expect(html).toContain('/transfer/bank/' + method);
+            expect(bankFolder.item[index].request.url.raw).toBe('{{baseUrl}}/transfer/bank/' + method);
+            expect(JSON.parse(bankFolder.item[index].request.body.raw)).toEqual(JSON.parse(requestJson));
+        }
+        expect(collection.item.filter(item => item.request?.method === 'GET').map(item => item.request.url.raw))
             .toEqual(['{{baseUrl}}/balance', '{{baseUrl}}/rates', '{{baseUrl}}/status/{{invoice}}']);
     });
 

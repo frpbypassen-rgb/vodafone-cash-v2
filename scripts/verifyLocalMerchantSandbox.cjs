@@ -38,11 +38,24 @@ async function main() {
     let expected = initial;
     const invoices = new Set();
     const target = '010' + String(randomInt(100000000)).padStart(8, '0');
-    for (const [i, service] of services.entries()) {
-        const body = { transfer_type: service, target_number: target, amount: 1000 + i * 100 };
-        if (service === 'bank_account') body.bank_code = 'nbe';
+    const cases = services.map((service, i) => ({
+        service, endpoint: '/transfer', body: {
+            transfer_type: service, target_number: target, amount: 1000 + i * 100,
+            ...(service === 'bank_account' ? { bank_code: 'nbe' } : {})
+        }
+    }));
+    const bankFolder = require('../docs/AhramPay-Merchant-Bank-Post.postman_collection.json')
+        .item.find(item => item.name === 'مسارات التحويل البنكي');
+    for (const item of bankFolder.item) {
+        const endpoint = item.request.url.raw.replace(/^\{\{baseUrl\}\}/, '');
+        cases.push({
+            service: 'bank_account', endpoint, method: endpoint.split('/').at(-1),
+            body: JSON.parse(item.request.body.raw)
+        });
+    }
+    for (const [i, { service, endpoint, method, body }] of cases.entries()) {
         const id = run + '-' + i;
-        const sent = await request('/transfer', { id, body });
+        const sent = await request(endpoint, { id, body });
         assert.equal(sent.http, 200, service + ': ' + (sent.result.code || sent.result.message));
         const row = sent.result.data;
         assert.ok(row.invoice_number && !invoices.has(row.invoice_number));
@@ -56,14 +69,25 @@ async function main() {
         assert.equal(status.result.data.reference_id, row.invoice_number);
         assert.equal(status.result.data.status, row.status);
         assert.equal(status.result.data.amount_egp, body.amount);
-        const replay = await request('/transfer', { id, body });
+        if (method) {
+            assert.equal(row.bank_method, method);
+            assert.equal(status.result.data.bank_method, method);
+            assert.equal(status.result.data.target_number, body.target_number);
+        }
+        const replay = await request(endpoint, { id, body });
         assert.equal(replay.http, 200);
         assert.equal(replay.replayed, 'true');
         assert.equal(replay.result.data.invoice_number, row.invoice_number);
-        const conflict = await request('/transfer', { id, body: { ...body, amount: body.amount + 50 } });
+        const conflict = await request(endpoint, { id, body: { ...body, amount: body.amount + 50 } });
         assert.equal(conflict.http, 409);
+        if (method === 'mobile') {
+            const methodConflict = await request('/transfer/bank/account', { id, body });
+            assert.equal(methodConflict.http, 409);
+            const nameConflict = await request(endpoint, { id, body: { ...body, beneficiary_name: 'مستفيد مختلف' } });
+            assert.equal(nameConflict.http, 409);
+        }
         assert.ok(Math.abs((await balance()) - expected) < 0.006);
-        console.log(service, row.invoice_number, row.status, 'STATUS_OK REPLAY_OK CONFLICT_REJECTED SINGLE_DEBIT_OK');
+        console.log(method ? endpoint : service, row.invoice_number, row.status, 'STATUS_OK REPLAY_OK CONFLICT_REJECTED SINGLE_DEBIT_OK');
     }
     const invalid = await request('/transfer', { id: run + '-invalid', body: {
         transfer_type: 'bank_account', bank_code: 'nbe', target_number: '000', amount: 1000

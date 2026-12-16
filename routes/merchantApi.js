@@ -30,6 +30,7 @@ const {
 const { normalizeWhatsAppPhone } = require('../services/whatsappService');
 const { sanitizeStatementText } = require('../utils/accountStatementPrivacy');
 const { normalizeStoredBank } = require('../utils/egyptianBanks');
+const { validateTransferInput } = require('../utils/transferServiceRules');
 const { buildMerchantRates } = require('../utils/merchantRates');
 const logger = require('../utils/logger');
 const { apiKeyQuery } = require('../utils/merchantIntegrationPolicy');
@@ -41,6 +42,7 @@ const recordApiEvent = (req, merchant, code, httpStatus) => require('../services
 
 const MERCHANT_TRANSFER_MIN_AMOUNT = 100;
 const MERCHANT_TRANSFER_MAX_AMOUNT = 50000;
+const BANK_METHODS = new Set(['mobile', 'account', 'iban', 'ipa']);
 const MERCHANT_CANCELLED_STATUSES = new Set(['rejected', 'cancelled', 'canceled', 'cancelled_by_admin', 'failed']);
 
 const merchantRequestError = (statusCode, message, code = undefined) => {
@@ -206,6 +208,7 @@ const transferResponse = (result, receiptWhatsAppNumber) => ({
     status: 'success', message: 'تم استلام الطلب بنجاح وهو الآن قيد المعالجة',
     data: {
         transaction_id: result.tx._id, invoice_number: result.tx.customId, status: result.tx.status,
+        ...(result.tx.serviceDetails?.bankMethod ? { bank_method: result.tx.serviceDetails.bankMethod } : {}),
         amount_egp: result.tx.amount, exchange_rate: result.exchangeRate, cost_lyd: result.tx.costLYD,
         balance: result.balanceAfter, receipt_whatsapp_number: receiptWhatsAppNumber || null,
         ...resolveMerchantExecutorData(result.tx, result.autoRouteExecutor),
@@ -283,19 +286,29 @@ router.get('/rates', merchantApiAuth, async (req, res) => {
     }
 });
 
-router.post('/transfer', merchantApiAuth, async (req, res) => {
+router.post(['/transfer', '/transfer/bank/:method'], merchantApiAuth, async (req, res) => {
     let cooldownLock = null;
     let idempotency = null;
     try {
-        const { target_number, amount, transfer_type } = req.body;
+        const { target_number, amount, transfer_type, beneficiary_name, data_entry_acknowledged } = req.body || {};
+        const bankMethod = req.params.method;
+        if (bankMethod && !BANK_METHODS.has(bankMethod)) {
+            return res.status(400).json({ status: 'failed', code: 'BANK_METHOD_UNSUPPORTED', message: 'طريقة التحويل البنكي غير مدعومة.' });
+        }
+        if (bankMethod && transfer_type !== undefined && resolveTransferServiceKey(transfer_type) !== 'bank_account') {
+            return res.status(400).json({ status: 'failed', code: 'BANK_TRANSFER_TYPE_MISMATCH', message: 'المسار مخصص للتحويل البنكي.' });
+        }
         const amountValue = Number(amount);
-        const phoneStr = target_number ? target_number.toString().trim() : '';
-        const serviceKey = resolveTransferServiceKey(transfer_type || 'vodafone');
+        const destination = bankMethod
+            ? (typeof target_number === 'string' ? target_number.replace(/\s+/g, '') : '')
+            : (target_number ? target_number.toString().trim() : '');
+        const beneficiaryName = typeof beneficiary_name === 'string' ? beneficiary_name.trim() : '';
+        const serviceKey = bankMethod ? 'bank_account' : resolveTransferServiceKey(transfer_type || 'vodafone');
         const receiptWhatsAppNumber = normalizeReceiptWhatsAppNumber(
             req.body?.whatsapp_number ?? req.body?.client_phone
         );
 
-        if (!/^\d{11}$/.test(phoneStr)) {
+        if (!bankMethod && !/^\d{11}$/.test(destination)) {
             return res.status(400).json({ status: 'failed', message: 'رقم الهاتف غير صالح. يجب أن يتكون من 11 رقماً.' });
         }
         if (
@@ -322,9 +335,21 @@ router.post('/transfer', merchantApiAuth, async (req, res) => {
         if (storedBank.error) {
             return res.status(400).json({ status: 'failed', code: storedBank.code, message: storedBank.error });
         }
+        if (bankMethod) {
+            const validationError = validateTransferInput({
+                serviceKey, amount: amountValue, destination, beneficiaryName, bankMethod,
+                bankCode: storedBank.bank.code,
+                enforceDataEntryAcknowledgement: true,
+                dataEntryAcknowledged: data_entry_acknowledged === true
+            });
+            if (validationError) {
+                return res.status(400).json({ status: 'failed', code: 'BANK_TRANSFER_INVALID', message: validationError });
+            }
+        }
         idempotency = merchantIdempotency.prepare(req.merchant, req.headers['idempotency-key'], {
-            target_number:phoneStr, amount:amountValue, transfer_type:serviceKey,
-            whatsapp_number:receiptWhatsAppNumber || null, bank_code:storedBank.bank?.code || null
+            target_number:destination, amount:amountValue, transfer_type:serviceKey,
+            whatsapp_number:receiptWhatsAppNumber || null, bank_code:storedBank.bank?.code || null,
+            ...(bankMethod ? { bank_method: bankMethod, beneficiary_name: beneficiaryName } : {})
         });
         const replay = await merchantIdempotency.lookup(idempotency);
         if (replay) return res.set('Idempotency-Replayed','true').json(replay);
@@ -334,7 +359,7 @@ router.post('/transfer', merchantApiAuth, async (req, res) => {
             ownerModel: req.merchant.entityModel,
             ownerId: req.merchant._id,
             serviceKey,
-            recipient: phoneStr,
+            recipient: destination,
             amount: amountValue
         });
         cooldownLock = cooldown.lock;
@@ -347,7 +372,8 @@ router.post('/transfer', merchantApiAuth, async (req, res) => {
             if (settings?.isManualClosed) {
                 throw merchantRequestError(403, 'استقبال عمليات جديدة متوقف مؤقتًا. تستمر العمليات المسجلة حتى اكتمالها.', 'SYSTEM_CLOSED');
             }
-            const autoRouteExecutor = await resolveAutoRouteExecutor(
+            // The provider integrations do not advertise support for typed bank destinations.
+            const autoRouteExecutor = bankMethod ? null : await resolveAutoRouteExecutor(
                 settings,
                 serviceKey,
                 session,
@@ -404,7 +430,7 @@ router.post('/transfer', merchantApiAuth, async (req, res) => {
                 amount: amountValue,
                 costLYD,
                 exchangeRate,
-                vodafoneNumber: phoneStr,
+                ...(bankMethod ? { accountNumber: destination, accountName: beneficiaryName } : { vodafoneNumber: destination }),
                 status: 'pending',
                 customId,
                 companyName: req.merchant.name,
@@ -418,7 +444,8 @@ router.post('/transfer', merchantApiAuth, async (req, res) => {
                 serviceDetails: (() => {
                     const details = {
                         ...(receiptWhatsAppNumber ? { clientPhone: receiptWhatsAppNumber } : {}),
-                        ...(storedBank.bank ? { bankCode: storedBank.bank.code, bankName: storedBank.bank.nameAr } : {})
+                        ...(storedBank.bank ? { bankCode: storedBank.bank.code, bankName: storedBank.bank.nameAr } : {}),
+                        ...(bankMethod ? { bankMethod, dataEntryAcknowledged: true, dataEntryAcknowledgedAt: now } : {})
                     };
                     return Object.keys(details).length ? details : undefined;
                 })()
@@ -538,7 +565,8 @@ router.get('/status/:reference_id', merchantApiAuth, async (req, res) => {
             data: {
                 transaction_id: tx._id,
                 reference_id: tx.customId,
-                target_number: tx.vodafoneNumber,
+                target_number: tx.serviceDetails?.bankMethod ? (tx.accountNumber || tx.vodafoneNumber) : tx.vodafoneNumber,
+                ...(tx.serviceDetails?.bankMethod ? { bank_method: tx.serviceDetails.bankMethod } : {}),
                 amount_egp: tx.amount,
                 exchange_rate: tx.exchangeRate || 1,
                 cost_lyd: tx.costLYD || tx.amount,

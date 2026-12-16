@@ -23,6 +23,12 @@ const API_PATH = '/api/v1/merchant';
 const MERCHANT_TRANSFER_MIN_AMOUNT = 100;
 const MERCHANT_TRANSFER_MAX_AMOUNT = 50000;
 const SAMPLE_TARGET = '01000000000';
+const BANK_EXAMPLES = [
+    ['mobile', 'رقم هاتف', SAMPLE_TARGET, 'nbe', 1000],
+    ['account', 'حساب محلي', '0012345678901234', 'bmisr', 2500],
+    ['iban', 'حساب مصرفي دولي', 'EG000000000000000000000000000', 'nbe', 1000],
+    ['ipa', 'عنوان دفع إنستاباي', 'demo@instapay', 'nbe', 1000]
+];
 const guideFigure = (file, mime) => {
     const bytes = fs.readFileSync(path.join(__dirname, '../docs/merchant-guide', file));
     return `data:${mime};base64,${bytes.toString('base64')}`;
@@ -137,6 +143,14 @@ const buildIntegrationDocumentData = ({
             requestNote: SERVICE_REQUEST_NOTES[key]
         })),
         banks: EGYPTIAN_BANKS,
+        bankMethods: BANK_EXAMPLES.map(([method, label, target, bank, amount]) => ({
+            method,
+            label,
+            requestJson: JSON.stringify({
+                target_number: target, amount, bank_code: bank,
+                beneficiary_name: 'مستفيد تجريبي', data_entry_acknowledged: true
+            })
+        })),
         examples: {
             balanceCurl: `curl --request GET "${basePath}/balance" \\\n  --header "x-api-key: <API_KEY>" \\\n  --header "Accept: application/json"`,
             transferCurl: `curl --request POST "${basePath}/transfer" \\\n  --header "x-api-key: <API_KEY>" \\\n  --header "Idempotency-Key: <ORDER_KEY>" \\\n  --header "Content-Type: application/json" \\\n  --header "Accept: application/json" \\\n  --data '{\n    "target_number": "01012345678",\n    "amount": 1000,\n    "transfer_type": "bank_account",\n    "bank_code": "nbe",\n    "whatsapp_number": "01100000000"\n  }'`,

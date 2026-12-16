@@ -439,6 +439,67 @@ describe('Merchant API agent authentication', () => {
         expect(Transaction.create).not.toHaveBeenCalled();
     });
 
+    test.each([
+        ['mobile', '01000000000'],
+        ['account', '0012345678901234'],
+        ['iban', 'EG000000000000000000000000000'],
+        ['ipa', 'demo@instapay']
+    ])('records the %s bank route and exposes it in the status response', async (method, target) => {
+        const session = transactionSession();
+        const company = { _id: '66a112233445566778899003', name: 'شركة الاختبار', status: 'active', balance: 1000 };
+        mongoose.startSession.mockResolvedValue(session);
+        ClientBot.findOne.mockReturnValue(leanResult(company));
+        Settings.findOne.mockReturnValue(sessionLeanResult({ rateLevel3: 5.95 }));
+        ClientBot.findOneAndUpdate.mockResolvedValue({ ...company, balance: 800 });
+        Counter.findOneAndUpdate.mockResolvedValue({ value: 89 });
+        Transaction.create.mockImplementation(async ([tx]) => [{ ...tx, _id: 'test-bank-tx' }]);
+
+        const sent = await request(app).post('/api/v1/merchant/transfer/bank/' + method)
+            .set('x-api-key', 'company-private-api-key')
+            .send({ target_number: target, amount: 1000, bank_code: 'nbe', beneficiary_name: 'مستفيد تجريبي', data_entry_acknowledged: true });
+        expect(sent.status).toBe(200);
+        expect(sent.body.data).toMatchObject({ bank_method: method, status: 'pending' });
+        expect(ClientBot.findOneAndUpdate).toHaveBeenCalledTimes(1);
+        expect(Transaction.create).toHaveBeenCalledWith([expect.objectContaining({
+            accountNumber: target, accountName: 'مستفيد تجريبي', transferType: 'bank_account',
+            serviceDetails: expect.objectContaining({ bankCode: 'nbe', bankMethod: method, dataEntryAcknowledged: true })
+        })], { session });
+        expect(resolveAutoRouteExecutor).not.toHaveBeenCalled();
+
+        const stored = Transaction.create.mock.calls[0][0][0];
+        Transaction.findOne.mockReturnValue(selectLeanResult(stored));
+        const status = await request(app).get('/api/v1/merchant/status/' + sent.body.data.invoice_number)
+            .set('x-api-key', 'company-private-api-key');
+        expect(status.status).toBe(200);
+        expect(status.body.data).toMatchObject({ target_number: target, bank_method: method, status: 'pending' });
+    });
+
+    test.each([
+        ['card', {}, 'BANK_METHOD_UNSUPPORTED'],
+        ['mobile', { target_number: '123' }, 'BANK_TRANSFER_INVALID'],
+        ['account', { target_number: 123456789 }, 'BANK_TRANSFER_INVALID'],
+        ['iban', { target_number: '123456789' }, 'BANK_TRANSFER_INVALID'],
+        ['ipa', { target_number: 'wrong@@address' }, 'BANK_TRANSFER_INVALID'],
+        ['mobile', { beneficiary_name: 'مستفيد' }, 'BANK_TRANSFER_INVALID'],
+        ['mobile', { data_entry_acknowledged: false }, 'BANK_TRANSFER_INVALID'],
+        ['mobile', { amount: 499 }, 'BANK_TRANSFER_INVALID'],
+        ['mobile', { transfer_type: 'vodafone' }, 'BANK_TRANSFER_TYPE_MISMATCH'],
+        ['mobile', { bank_code: '' }, 'BANK_REQUIRED']
+    ])('rejects invalid bank route data before any debit (%s, %j)', async (method, changes, code) => {
+        ClientBot.findOne.mockReturnValue(leanResult({
+            _id: '66a112233445566778899003', status: 'active', balance: 1000
+        }));
+        const response = await request(app).post('/api/v1/merchant/transfer/bank/' + method)
+            .set('x-api-key', 'company-private-api-key')
+            .send({ target_number: '01000000000', amount: 1000, bank_code: 'nbe',
+                beneficiary_name: 'مستفيد تجريبي', data_entry_acknowledged: true, ...changes });
+        expect(response.status).toBe(400);
+        expect(response.body.code).toBe(code);
+        expect(acquireTransferCooldown).not.toHaveBeenCalled();
+        expect(ClientBot.findOneAndUpdate).not.toHaveBeenCalled();
+        expect(Transaction.create).not.toHaveBeenCalled();
+    });
+
     test('stores the receipt WhatsApp number and returns the auto-routed executor for a company transfer', async () => {
         const session = transactionSession();
         const company = {

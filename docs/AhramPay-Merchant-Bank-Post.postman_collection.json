@@ -40,6 +40,22 @@
     {
       "key": "postalCardOrderKey",
       "value": "demo-post-card-001"
+    },
+    {
+      "key": "bank-mobile-order-key",
+      "value": "demo-bank-mobile-001"
+    },
+    {
+      "key": "bank-account-order-key",
+      "value": "demo-bank-account-001"
+    },
+    {
+      "key": "bank-iban-order-key",
+      "value": "demo-bank-iban-001"
+    },
+    {
+      "key": "bank-ipa-order-key",
+      "value": "demo-bank-ipa-001"
     }
   ],
   "item": [
@@ -74,6 +90,267 @@
         },
         "description": "اقرأ سعر الخدمة من data.service_rates."
       }
+    },
+    {
+      "name": "مسارات التحويل البنكي",
+      "item": [
+        {
+          "name": "تحويل بنكي · هاتف",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset('invoice');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Transfer accepted with an invoice', function () {",
+                  "    pm.expect(pm.response.code).to.equal(200);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.status).to.equal('success');",
+                  "    pm.expect(body.data.bank_method).to.equal(\"mobile\");",
+                  "    pm.expect(body.data.invoice_number).to.be.a('string').and.not.empty;",
+                  "    pm.collectionVariables.set('invoice', body.data.invoice_number);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/transfer/bank/mobile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "transfer",
+                "bank",
+                "mobile"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{bank-mobile-order-key}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"target_number\": \"01000000000\",\n  \"amount\": 1000,\n  \"bank_code\": \"nbe\",\n  \"beneficiary_name\": \"مستفيد تجريبي\",\n  \"data_entry_acknowledged\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "أرسل من بيئة الاختبار واحفظ الفاتورة لمتابعة الحالة. الوجهة مثال توضيحي."
+          }
+        },
+        {
+          "name": "تحويل بنكي · حساب محلي",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset('invoice');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Transfer accepted with an invoice', function () {",
+                  "    pm.expect(pm.response.code).to.equal(200);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.status).to.equal('success');",
+                  "    pm.expect(body.data.bank_method).to.equal(\"account\");",
+                  "    pm.expect(body.data.invoice_number).to.be.a('string').and.not.empty;",
+                  "    pm.collectionVariables.set('invoice', body.data.invoice_number);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/transfer/bank/account",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "transfer",
+                "bank",
+                "account"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{bank-account-order-key}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"target_number\": \"0012345678901234\",\n  \"amount\": 2500,\n  \"bank_code\": \"bmisr\",\n  \"beneficiary_name\": \"مستفيد تجريبي\",\n  \"data_entry_acknowledged\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "أرسل من بيئة الاختبار واحفظ الفاتورة لمتابعة الحالة. الوجهة مثال توضيحي."
+          }
+        },
+        {
+          "name": "تحويل بنكي · IBAN",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset('invoice');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Transfer accepted with an invoice', function () {",
+                  "    pm.expect(pm.response.code).to.equal(200);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.status).to.equal('success');",
+                  "    pm.expect(body.data.bank_method).to.equal(\"iban\");",
+                  "    pm.expect(body.data.invoice_number).to.be.a('string').and.not.empty;",
+                  "    pm.collectionVariables.set('invoice', body.data.invoice_number);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/transfer/bank/iban",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "transfer",
+                "bank",
+                "iban"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{bank-iban-order-key}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"target_number\": \"EG000000000000000000000000000\",\n  \"amount\": 1000,\n  \"bank_code\": \"nbe\",\n  \"beneficiary_name\": \"مستفيد تجريبي\",\n  \"data_entry_acknowledged\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "أرسل من بيئة الاختبار واحفظ الفاتورة لمتابعة الحالة. الوجهة مثال توضيحي."
+          }
+        },
+        {
+          "name": "تحويل بنكي · IPA",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset('invoice');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Transfer accepted with an invoice', function () {",
+                  "    pm.expect(pm.response.code).to.equal(200);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.status).to.equal('success');",
+                  "    pm.expect(body.data.bank_method).to.equal(\"ipa\");",
+                  "    pm.expect(body.data.invoice_number).to.be.a('string').and.not.empty;",
+                  "    pm.collectionVariables.set('invoice', body.data.invoice_number);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/transfer/bank/ipa",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "transfer",
+                "bank",
+                "ipa"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{bank-ipa-order-key}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"target_number\": \"demo@instapay\",\n  \"amount\": 1000,\n  \"bank_code\": \"nbe\",\n  \"beneficiary_name\": \"مستفيد تجريبي\",\n  \"data_entry_acknowledged\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "أرسل من بيئة الاختبار واحفظ الفاتورة لمتابعة الحالة. الوجهة مثال توضيحي."
+          }
+        }
+      ]
     },
     {
       "name": "تحويل بنكي برقم من 11 خانة",
