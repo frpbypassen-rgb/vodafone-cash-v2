@@ -5,33 +5,37 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta http-equiv="Cache-Control" content="no-store">
     <title>عمليات التنفيذ | الأهرام</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/css/executor/simple-dashboard.css">
+    <link rel="stylesheet" href="/css/executor/simple-dashboard.css?v=cards1">
     <script>window.executorCsrfToken = <%- JSON.stringify(typeof csrfToken !== 'undefined' ? csrfToken : '').replace(/</g, '\\u003c') %>;</script>
     <script src="/js/executor-api.js" defer></script>
-    <script src="/js/executor/simple-dashboard.js" defer></script>
+    <script src="/js/executor/simple-dashboard.js?v=cards1" defer></script>
 </head>
-<body>
+<body class="simple-board">
+    <%- include('simple-icons') %>
+    <div class="simple-bar">
+        <div class="simple-bar-inner">
+            <%- include('simple-header', { current: 'dashboard' }) %>
+        </div>
+    </div>
     <main class="simple-shell">
-        <header class="simple-header">
-            <div class="simple-brand"><span class="simple-mark" aria-hidden="true">أ</span><div><strong>غرفة التنفيذ</strong><small>الأهرام · <%= emp.groupId?.name || 'حساب منفذ' %></small></div></div>
-            <a class="simple-logout" href="/executor-portal/logout">خروج</a>
-        </header>
-
-        <section class="simple-day" aria-labelledby="simpleDayTitle">
-            <div class="simple-day-heading"><div><span class="simple-eyebrow">ملخص العمل</span><h1 id="simpleDayTitle">عمل اليوم</h1></div><span id="simpleConnection" class="simple-connection" role="status">جار الاتصال</span></div>
-            <div class="simple-day-stats">
-                <div><span>العمليات المكتملة</span><strong id="simpleCompletedCount">—</strong></div>
-                <div><span>إجمالي القيمة</span><strong id="simpleCompletedAmount">—</strong></div>
+        <h1 class="simple-sr">غرفة التنفيذ</h1>
+        <section class="simple-day" aria-label="ملخص اليوم">
+            <div class="simple-metric">
+                <div>إجمالي تنفيذ اليوم
+                    <button type="button" id="simpleToggleTotal" aria-label="إخفاء الإجمالي" aria-pressed="false">
+                        <svg class="simple-icon" aria-hidden="true"><use href="#simple-eye"/></svg>
+                    </button>
+                </div>
+                <strong><bdi id="simpleCompletedAmount" dir="ltr">—</bdi> <small>ج.م</small></strong>
+            </div>
+            <div class="simple-metric">
+                <div>العمليات المكتملة</div>
+                <strong><bdi id="simpleCompletedCount">—</bdi> <small>عملية</small></strong>
             </div>
         </section>
-
-        <section class="simple-operations" aria-labelledby="simpleOperationsTitle">
-            <div class="simple-section-heading"><div><span class="simple-eyebrow">تحديث مباشر</span><h2 id="simpleOperationsTitle">العمليات الواردة</h2></div><span id="simpleTaskCount" class="simple-count">0</span></div>
-            <p id="simpleMessage" class="simple-message" role="status" hidden></p>
-            <div id="simpleTasks" class="simple-tasks" aria-live="polite" aria-busy="true"><p class="simple-empty">جار تحميل العمليات…</p></div>
+        <p id="simpleMessage" class="simple-message" role="status" hidden></p>
+        <section id="simpleTasks" class="simple-tasks" aria-label="بطاقات التنفيذ" aria-live="polite" aria-busy="true">
+            <p class="simple-empty">جار تحميل العمليات…</p>
         </section>
     </main>
 
@@ -41,10 +45,13 @@
         <label class="simple-field" for="simpleExecutionNumber">رقم المنفذ <small>من 3 إلى 11 رقمًا</small></label>
         <input id="simpleExecutionNumber" type="text" inputmode="numeric" pattern="[0-9]{3,11}" minlength="3" maxlength="11" autocomplete="off" dir="ltr" placeholder="مثال: 2258">
         <span class="simple-or">أو</span>
-        <label class="simple-photo-button" for="simpleProofInput">اختيار صورة من الاستوديو</label>
-        <input id="simpleProofInput" type="file" accept="image/*" aria-describedby="simpleProofHint">
+        <div class="simple-proof-control">
+            <label class="simple-photo-button" for="simpleProofInput"><svg class="simple-icon" aria-hidden="true"><use href="#simple-image-up"/></svg>اختيار صورة من الاستوديو</label>
+            <input id="simpleProofInput" type="file" accept="image/*" aria-describedby="simpleProofHint">
+        </div>
         <small id="simpleProofHint" class="simple-help">أرفق صورة التنفيذ أو أدخل رقم المنفذ. للتحويل البنكي، الصورة مطلوبة.</small>
         <p id="simpleProofName" class="simple-file-name" role="status">لم تُختر صورة</p>
+        <p class="simple-feedback" role="alert" hidden></p>
         <div class="simple-dialog-actions"><button type="button" class="simple-secondary" data-close-dialog>تراجع</button><button type="button" class="simple-primary" id="simpleConfirmComplete">تأكيد النجاح</button></div>
     </dialog>
 
@@ -53,7 +60,8 @@
         <p id="simpleCancelTask" class="simple-dialog-task"></p>
         <label class="simple-field" for="simpleCancelReason">سبب الإلغاء</label>
         <select id="simpleCancelReason" required><option value="">اختر السبب</option><option value="لا توجد محفظة">لا توجد محفظة</option><option value="محفظة ليميت">محفظة ليميت</option><option value="الرقم غير صحيح">الرقم غير صحيح</option><option value="الخدمة متوقفة حاليا">الخدمة متوقفة حاليًا</option><option value="other">سبب آخر</option></select>
-        <textarea id="simpleOtherReason" rows="3" maxlength="300" placeholder="اكتب السبب" hidden></textarea>
+        <textarea aria-label="سبب الإلغاء الآخر" id="simpleOtherReason" rows="3" maxlength="300" placeholder="اكتب السبب" hidden></textarea>
+        <p class="simple-feedback" role="alert" hidden></p>
         <div class="simple-dialog-actions"><button type="button" class="simple-secondary" data-close-dialog>تراجع</button><button type="button" class="simple-danger" id="simpleConfirmCancel">تأكيد الإلغاء</button></div>
     </dialog>
 </body>

@@ -116,6 +116,7 @@ const buildExecutorOperationSearchQuery = (input) => {
 
 module.exports = {
     buildExecutorOperationSearchQuery,
+    escapeRegex,
     normalizeDigits,
     parseAmount
 };

@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>سجل العمليات | الأهرام</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/executor/simple-dashboard.css">
+    <link rel="stylesheet" href="/css/executor/simple-history.css">
+    <script src="/js/executor-api.js" defer></script>
+    <script src="/js/executor/simple-history.js" defer></script>
+</head>
+<body>
+<%
+    const monthly = period.period === 'month';
+    const money = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
+    const filters = new URLSearchParams();
+    if (period.q) filters.set('q', period.q);
+    if (period.status) filters.set('status', period.status);
+    const filterSuffix = filters.size ? '&' + filters.toString() : '';
+    const periodQuery = '?period=' + period.period + '&' + (monthly ? 'month' : 'date') + '=' + period.value;
+    const baseQuery = periodQuery + filterSuffix;
+%>
+<main class="simple-shell">
+    <%- include('simple-header', { current: 'history' }) %>
+    <div class="history-heading">
+        <h1>سجل العمليات</h1>
+        <div class="history-shortcuts">
+            <% if (filterSuffix) { %><a href="<%= periodQuery %>">مسح الفلاتر</a><% } %>
+            <a href="/executor-portal/history<%= filterSuffix ? '?' + filters.toString() : '' %>">اليوم</a>
+        </div>
+    </div>
+    <section class="simple-day history-panel" aria-label="اختيار الفترة وملخصها">
+        <form class="history-controls" role="search" method="get" action="/executor-portal/history">
+            <nav class="history-period" aria-label="نوع الفترة">
+                <a href="?period=day&amp;date=<%= period.day %><%= filterSuffix %>" <%= !monthly ? 'aria-current=page' : '' %>>يوم محدد</a>
+                <a href="?period=month&amp;month=<%= period.month %><%= filterSuffix %>" <%= monthly ? 'aria-current=page' : '' %>>شهر كامل</a>
+            </nav>
+            <input type="hidden" name="period" value="<%= period.period %>">
+            <input class="history-calendar" type="<%= monthly ? 'month' : 'date' %>" name="<%= monthly ? 'month' : 'date' %>"
+                aria-label="<%= monthly ? 'اختر الشهر' : 'اختر اليوم' %>" value="<%= period.value %>"
+                dir="ltr" required placeholder="<%= monthly ? 'YYYY-MM' : 'YYYY-MM-DD' %>">
+            <label class="history-search">
+                <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>
+                <input type="search" name="q" dir="auto" aria-label="رقم العملية أو رقم المستفيد"
+                    value="<%= period.q %>" placeholder="رقم العملية أو رقم المستفيد" maxlength="64" autocomplete="off">
+            </label>
+            <select name="status" aria-label="حالة العملية">
+                <option value="">كل الحالات</option>
+                <% for (const [value, label] of Object.entries(statusLabels)) { %>
+                    <option value="<%= value %>" <%= period.status === value ? 'selected' : '' %>><%= label %></option>
+                <% } %>
+            </select>
+            <button type="submit">عرض السجل</button>
+        </form>
+        <div class="history-summary">
+            <div><span><%= filterSuffix ? 'عدد النتائج' : 'كل العمليات' %></span><strong><%= money.format(history.summary.total) %></strong></div>
+            <div><span>المكتملة</span><strong><%= money.format(history.summary.completed) %></strong></div>
+            <div><span>إجمالي المكتملة</span><strong><bdi><%= money.format(history.summary.amount) %></bdi> <small>ج.م</small></strong></div>
+        </div>
+    </section>
+    <section class="history-section" aria-labelledby="historyPeriod">
+        <div class="history-heading">
+            <h2 id="historyPeriod"><%= period.title %></h2>
+            <span>بتوقيت طرابلس</span>
+        </div>
+        <% if (!history.days.length) { %>
+            <p class="simple-empty"><%= filterSuffix ? 'لا توجد عمليات تطابق البحث والفلاتر في هذه الفترة.' : (monthly ? 'لا توجد عمليات في هذا الشهر.' : 'لا توجد عمليات في هذا اليوم.') %></p>
+        <% } %>
+        <% for (const { day, rows } of history.days) { %>
+            <% if (monthly) { %><h3 class="history-date"><%= day %></h3><% } %>
+            <ul class="history-list">
+                <% for (const row of rows) { %>
+                    <li class="history-row">
+                        <details class="history-operation" data-operation="<%= row.id %>">
+                            <summary class="history-toggle">
+                                <span class="history-identity">
+                                    <strong><bdi dir="ltr"><%= row.invoice %></bdi></strong>
+                                    <span><%= row.service %></span>
+                                </span>
+                                <span class="history-time"><%= row.time %></span>
+                                <strong class="history-amount"><bdi><%= money.format(row.amount) %></bdi> <small>ج.م</small></strong>
+                                <span class="history-status is-<%= row.status %>"><%= statusLabels[row.status] %></span>
+                                <svg class="history-chevron" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+                            </summary>
+                            <div class="history-detail" aria-live="polite">جار تحميل التفاصيل…</div>
+                        </details>
+                    </li>
+                <% } %>
+            </ul>
+        <% } %>
+        <% if (history.pageCount > 1) { %>
+            <nav class="history-pages" aria-label="صفحات السجل">
+                <% if (period.page > 1) { %><a rel="prev" href="<%= baseQuery %>&amp;page=<%= period.page - 1 %>">السابق</a><% } %>
+                <span>صفحة <%= period.page %> من <%= history.pageCount %></span>
+                <% if (period.page < history.pageCount) { %><a rel="next" href="<%= baseQuery %>&amp;page=<%= period.page + 1 %>">التالي</a><% } %>
+            </nav>
+        <% } %>
+    </section>
+</main>
+</body>
+</html>

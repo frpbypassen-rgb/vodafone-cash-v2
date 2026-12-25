@@ -1,0 +1,25 @@
+<header class="simple-header">
+    <% if (current === 'dashboard') { %>
+        <div class="simple-brand">
+            <svg viewBox="0 0 44 40" width="42" height="40" aria-hidden="true">
+                <path fill="currentColor" d="M22 2 42 36H31L22 20 13 36H2ZM22 25l6 11H16Z"/>
+                <path fill="currentColor" opacity=".55" d="M22 2 2 36h11l14-25Z"/>
+            </svg>
+            <div><strong>الأهرام <span>باي</span></strong><small><%= emp.groupId?.name || 'حساب منفذ' %></small></div>
+        </div>
+        <span id="simpleConnection" class="simple-connection" role="status">جار الاتصال</span>
+    <% } else { %>
+        <div class="simple-brand"><span class="simple-mark" aria-hidden="true">أ</span><div><strong>غرفة التنفيذ</strong><small>الأهرام · <%= emp.groupId?.name || 'حساب منفذ' %></small></div></div>
+    <% } %>
+    <a class="simple-logout" href="/executor-portal/logout">خروج</a>
+</header>
+<nav class="simple-navigation" aria-label="صفحات المنفذ">
+    <a href="/executor-portal/dashboard" <%= current === 'dashboard' ? 'aria-current=page' : '' %>>
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h17m-5-5 5 5-5 5M21 17H4m5 5-5-5 5-5"/></svg>
+        العمليات الواردة
+    </a>
+    <a href="/executor-portal/history" <%= current === 'history' ? 'aria-current=page' : '' %>>
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v5l3 2"/></svg>
+        سجل العمليات
+    </a>
+</nav>

@@ -143,6 +143,51 @@ describe('executor task routing service', () => {
         });
     });
 
+    test.each([operator, external])('simple $role can claim another task without taking a provider dispatch', async (employee) => {
+        const simple = { ...employee, simpleTaskViewEnabled: true };
+        Transaction.findOne.mockResolvedValueOnce({
+            _id: 'tx-second', status: 'processing', executorGroupId: 'group-1', assignedExecutorId: employee._id
+        });
+        Transaction.exists.mockResolvedValueOnce(false);
+        Transaction.findOneAndUpdate.mockResolvedValueOnce({ _id: 'tx-second', status: 'accepted' });
+        const result = await acceptExecutorTask({ transactionId: 'tx-second', executor: simple, tenantId: 'tenant-1' });
+        expect(result.ok).toBe(true);
+        expect(Transaction.exists).toHaveBeenCalledWith({
+            operatorId: employee._id, tenantId: 'tenant-1',
+            $or: [{ status: 'processing', 'apiResultData.providerDispatchAttemptId': { $exists: true } }]
+        });
+        expect(Transaction.findOneAndUpdate).toHaveBeenCalledWith(expect.objectContaining({
+            _id: 'tx-second', tenantId: 'tenant-1', status: { $in: ['processing', 'pending'] }
+        }), expect.any(Object), expect.any(Object));
+    });
+
+    test('simple mode still blocks during a provider dispatch', async () => {
+        Transaction.findOne.mockResolvedValueOnce(null);
+        Transaction.exists.mockResolvedValueOnce(true);
+        const result = await acceptExecutorTask({ transactionId: 'other', executor: { ...operator, simpleTaskViewEnabled: true } });
+        expect(result.code).toBe('ACTIVE_TASK_EXISTS');
+        expect(Transaction.findOneAndUpdate).not.toHaveBeenCalled();
+    });
+
+    test('manual routing respects the target employee simple view and the manager group policy', async () => {
+        Employee.findOne.mockResolvedValueOnce({ ...external, groupId: 'group-1', simpleTaskViewEnabled: true });
+        Transaction.exists.mockResolvedValueOnce(false);
+        Transaction.findOneAndUpdate.mockResolvedValueOnce({ _id: 'next' });
+        const result = await routeExecutorTask({ transactionId: 'next', manager, employeeId: external._id });
+        expect(result.ok).toBe(true);
+        expect(Transaction.exists.mock.calls[0][0].$or).not.toContainEqual({ status: 'accepted' });
+    });
+
+    test('an API group cannot opt into multiple acceptances through a simple-view flag', async () => {
+        Transaction.findOne.mockResolvedValueOnce(null);
+        Transaction.exists.mockResolvedValueOnce(true);
+        const result = await acceptExecutorTask({ transactionId: 'other', executor: {
+            ...operator, simpleTaskViewEnabled: true, groupId: { ...operator.groupId, isApiGroup: true }
+        } });
+        expect(result.code).toBe('ACTIVE_TASK_EXISTS');
+        expect(Transaction.exists.mock.calls[0][0].$or).toContainEqual({ status: 'accepted' });
+    });
+
     test('does not allow an executor with an accepted task to accept another one', async () => {
         Transaction.exists.mockResolvedValue(true);
 

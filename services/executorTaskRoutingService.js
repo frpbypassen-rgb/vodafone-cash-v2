@@ -5,6 +5,7 @@ const Employee = require('../models/Employee');
 const Transaction = require('../models/Transaction');
 const { acquireLock, releaseLock } = require('./lockService');
 const eventBus = require('./eventBus');
+const { isSimpleExecutor } = require('../utils/executorSimpleView');
 
 const stringId = (value) => String(value?._id || value || '');
 const ACCEPTABLE_TASK_STATUSES = ['processing', 'pending'];
@@ -147,11 +148,12 @@ const taskOwnershipFilter = (executor) => {
     };
 };
 
-const busyTaskFilter = (employeeId, tenantId) => {
+const busyTaskFilter = (employeeId, tenantId, allowMultiple) => {
     const filter = {
         operatorId: String(employeeId),
         $or: [
-            { status: 'accepted' },
+            // Only manual acceptances can coexist. An in-flight provider dispatch still blocks new work.
+            ...(!allowMultiple ? [{ status: 'accepted' }] : []),
             { status: 'processing', 'apiResultData.providerDispatchAttemptId': { $exists: true } }
         ]
     };
@@ -255,7 +257,7 @@ const acceptExecutorTask = async ({ transactionId, executor, tenantId = null }) 
         });
         if (replay.ok === true) return replay;
 
-        if (await Transaction.exists(busyTaskFilter(employeeId, tenantId))) {
+        if (await Transaction.exists(busyTaskFilter(employeeId, tenantId, isSimpleExecutor(executor)))) {
             return { ok: false, code: 'ACTIVE_TASK_EXISTS' };
         }
 
@@ -338,7 +340,10 @@ const routeExecutorTask = async ({ transactionId, manager, employeeId, tenantId 
     let lock = null;
     try {
         lock = await acquireLock(`executor-active-task:${employee._id}`, 10000, { retryCount: 1 });
-        if (await Transaction.exists(busyTaskFilter(employee._id, tenantId))) {
+        const allowMultiple = isSimpleExecutor({
+            role: employee.role, simpleTaskViewEnabled: employee.simpleTaskViewEnabled, groupId: group
+        });
+        if (await Transaction.exists(busyTaskFilter(employee._id, tenantId, allowMultiple))) {
             return { ok: false, code: 'ACTIVE_TASK_EXISTS' };
         }
 

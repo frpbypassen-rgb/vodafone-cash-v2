@@ -57,6 +57,8 @@ router.get('/logout', authController.logout);
 
 // --- Dashboard Routes ---
 router.get('/dashboard', requireExecutorAuth, dashboardController.getDashboard);
+router.get('/history', requireExecutorAuth, requireExecutorTaskAccess, reportsController.getSimpleHistory);
+router.get('/api/history/:id', requireExecutorAuth, requireExecutorTaskAccess, reportsController.getSimpleHistoryDetail);
 router.get('/active-task/:id', requireExecutorAuth, requireExecutorTaskAccess, dashboardController.getActiveTask);
 router.get('/settings', requireExecutorAuth, dashboardController.getSettings);
 router.patch('/api/settings/profile', requireExecutorAuth, dashboardController.patchSettingsProfile);

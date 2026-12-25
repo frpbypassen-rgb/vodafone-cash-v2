@@ -12,6 +12,23 @@
     let pollTimer = null;
     let pollSeconds = 12;
     let messageTimer = null;
+    let refreshVersion = 0;
+    let renderAfterClose = false;
+    let renderedTasks = null;
+    let totalToday = '—';
+    const toggleTotal = byId('simpleToggleTotal');
+
+    function displayTotal() {
+        const hidden = toggleTotal.getAttribute('aria-pressed') === 'true';
+        byId('simpleCompletedAmount').textContent = hidden ? '••••' : totalToday;
+        toggleTotal.setAttribute('aria-label', hidden ? 'إظهار الإجمالي' : 'إخفاء الإجمالي');
+        toggleTotal.replaceChildren(icon(hidden ? 'eye-off' : 'eye'));
+    }
+
+    toggleTotal.addEventListener('click', () => {
+        toggleTotal.setAttribute('aria-pressed', String(toggleTotal.getAttribute('aria-pressed') !== 'true'));
+        displayTotal();
+    });
 
     const numberText = (value) => Number(value || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
     const amountText = (value) => String(Number(value || 0));
@@ -28,13 +45,17 @@
         })[task.transferType] || 'عملية تنفيذ';
 
     function notify(message, error = false) {
+        const panel = document.querySelector('.simple-dialog[open] .simple-feedback') || messageElement;
         window.clearTimeout(messageTimer);
-        messageElement.textContent = message;
-        messageElement.classList.toggle('is-error', error);
-        messageElement.hidden = false;
-        messageTimer = window.setTimeout(() => {
-            messageElement.hidden = true;
-        }, 7000);
+        messageElement.hidden = true;
+        panel.textContent = message;
+        panel.classList.toggle('is-error', error);
+        panel.hidden = false;
+        if (panel !== messageElement) {
+            panel.scrollIntoView({ block: 'nearest' });
+            return;
+        }
+        messageTimer = window.setTimeout(() => { panel.hidden = true; }, 4500);
     }
 
     function element(tag, className, text) {
@@ -50,6 +71,37 @@
         node.disabled = disabled;
         if (action) node.addEventListener('click', action);
         return node;
+    }
+
+    function icon(name) {
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        const use = document.createElementNS(svg.namespaceURI, 'use');
+        svg.classList.add('simple-icon');
+        svg.setAttribute('aria-hidden', 'true');
+        use.setAttribute('href', '#simple-' + name);
+        svg.append(use);
+        return svg;
+    }
+
+    function iconButton(className, label, action, symbol, disabled) {
+        const control = button(className, label, action, disabled);
+        control.prepend(icon(symbol));
+        return control;
+    }
+
+    function copyField(label, value, control, unit) {
+        const field = element('div', 'simple-value');
+        const line = element('div');
+        const number = element('strong', '', value);
+        number.dir = 'ltr';
+        control.setAttribute('aria-label', control.textContent);
+        control.title = control.textContent;
+        control.replaceChildren(icon('copy'));
+        line.append(number);
+        if (unit) line.append(element('small', '', unit));
+        line.append(control);
+        field.append(element('span', '', label), line);
+        return field;
     }
 
     async function copyText(value, label) {
@@ -89,60 +141,68 @@
             .join('\n');
     }
 
+    function shareOperation(task) {
+        const message = encodeURIComponent(fullOperationText(task));
+        window.open(`https://wa.me/?text=${message}`, '_blank', 'noopener,noreferrer');
+    }
+
     function taskCard(task) {
         const owned = task.status === 'accepted' && task.isOwnedByCurrentExecutor === true;
-        const revealed = owned && task.recipientRevealed === true;
+        const revealed = owned && task.recipientRevealed === true && Boolean(task.recipientNumber);
         const card = element('article', `simple-task${owned ? ' is-active' : ''}`);
         const top = element('div', 'simple-task-top');
-        top.append(
-            element('span', 'simple-task-id', task.customId || task._id),
-            element('span', 'simple-task-state', owned ? 'قيد التنفيذ' : task.routingStateLabel || 'واردة')
+        const service = isBank(task) ? 'landmark' : task.transferType === 'vodafone' ? 'wallet' : 'wallet-cards';
+        const symbol = element('span', 'simple-service ' + service);
+        symbol.append(icon(service));
+        const identity = element('div', 'simple-identity');
+        identity.append(
+            element('h2', 'simple-task-type', taskLabel(task)),
+            element('bdi', 'simple-task-id', task.customId || task._id)
         );
-        const data = element('div', 'simple-task-data');
-        const recipient = element('div');
-        recipient.append(
-            element('span', '', 'رقم المستفيد'),
-            element('strong', '', revealed ? task.recipientNumber : `${task.recipientPrefix || '•••'}•••••••`)
+        top.append(symbol, identity, element('span', 'simple-task-state', owned ? 'قيد التنفيذ' : task.routingStateLabel || 'واردة'));
+        const data = element('div', 'simple-task-data simple-copy-actions');
+        const recipient = revealed ? task.recipientNumber : `${task.recipientPrefix || '•••'}•••••••`;
+        if (String(recipient).length > 11 || numberText(task.amount).length > 8) data.classList.add('is-long');
+        data.append(
+            copyField(isBank(task) ? 'رقم الحساب' : 'رقم المستفيد', recipient,
+                button('simple-copy-number', 'نسخ الرقم', () => copyText(task.recipientNumber, 'الرقم'), !revealed)),
+            copyField('المبلغ', numberText(task.amount),
+                button('simple-copy-value', 'نسخ القيمة', () => copyText(amountText(task.amount), 'القيمة')), 'ج.م')
         );
-        const amount = element('div');
-        amount.append(
-            element('span', '', 'القيمة بالجنيه المصري'),
-            element('strong', 'amount', numberText(task.amount))
-        );
-        data.append(recipient, amount);
-        card.append(top, element('p', 'simple-task-type', taskLabel(task)), data);
+        card.append(top, data);
+        if (task.bankName && revealed) card.append(element('p', 'simple-task-note', task.bankName));
         if (task.accountName && revealed) card.append(element('p', 'simple-task-note', task.accountName));
         if (task.notes && revealed) card.append(element('p', 'simple-task-note', task.notes));
-
-        const copies = element('div', 'simple-copy-actions');
-        copies.append(
-            button('', 'نسخ الرقم', () => copyText(task.recipientNumber, 'الرقم'), !revealed),
-            button('', 'نسخ القيمة', () => copyText(amountText(task.amount), 'القيمة')),
-            button('', 'نسخ العملية', () => copyText(fullOperationText(task), 'العملية'), !revealed)
-        );
-        card.append(copies);
+        card.append(element('div', 'simple-tear'));
         const actions = element('div', 'simple-main-actions');
         if (owned) {
             actions.append(
-                button('simple-success', 'نجاح العملية', () => openComplete(task)),
-                button('simple-danger', 'إلغاء العملية', () => openCancel(task))
+                iconButton('simple-success', 'نجاح العملية', () => openComplete(task), 'circle-check'),
+                iconButton('simple-danger', 'إلغاء العملية', () => openCancel(task), 'x')
             );
         } else if (task.status === 'processing') {
             const assignedElsewhere = Boolean(task.assignedExecutorId && !task.isAssignedToCurrentExecutor);
             actions.append(
-                button(
+                iconButton(
                     'simple-accept',
                     assignedElsewhere ? 'موجّهة لمنفذ آخر' : 'استلام العملية',
                     () => acceptTask(task),
+                    'arrow-down-left',
                     assignedElsewhere || busy
                 )
             );
         }
-        card.append(actions);
+        const share = iconButton('simple-share', 'مشاركة العملية', () => shareOperation(task), 'share-2', !revealed);
+        card.append(actions, share);
         return card;
     }
 
     function render() {
+        renderAfterClose = false;
+        // Avoid interrupting a tap or moving keyboard focus on unchanged polls.
+        const snapshot = busy ? null : JSON.stringify(tasks);
+        if (snapshot !== null && snapshot === renderedTasks) return;
+        renderedTasks = snapshot;
         const ordered = [...tasks].sort(
             (a, b) => Number(b.isOwnedByCurrentExecutor) - Number(a.isOwnedByCurrentExecutor)
         );
@@ -152,35 +212,41 @@
                 : [element('p', 'simple-empty', 'لا توجد عمليات واردة الآن. ستظهر هنا عند وصولها.')])
         );
         tasksElement.setAttribute('aria-busy', 'false');
-        byId('simpleTaskCount').textContent = String(ordered.length);
+        tasksElement.classList.toggle('single', ordered.length === 1);
     }
 
     async function refresh() {
-        if (document.hidden) return;
+        if (document.hidden || busy) return;
+        const version = ++refreshVersion;
         try {
             const response = await executorApiFetch('/executor-portal/api/live-tasks?lite=1');
             const data = await readExecutorApiResponse(response);
+            if (version !== refreshVersion || busy) return;
             if (data.simpleTaskViewEnabled !== true) {
                 window.location.replace('/executor-portal/dashboard');
                 return;
             }
             tasks = Array.isArray(data.tasks) ? data.tasks : [];
             byId('simpleCompletedCount').textContent = numberText(data.completedTodaySummary?.count);
-            byId('simpleCompletedAmount').textContent =
-                `${numberText(data.completedTodaySummary?.amount)} ج.م`;
+            totalToday = numberText(data.completedTodaySummary?.amount);
+            displayTotal();
             const interval = Number(data.pollIntervalSeconds);
             if (interval >= 5 && interval <= 30) pollSeconds = interval;
-            byId('simpleConnection').textContent = 'متصل · تحديث تلقائي';
+            byId('simpleConnection').textContent = 'متصل';
             byId('simpleConnection').className = 'simple-connection is-online';
-            if (!completeDialog.open && !cancelDialog.open) render();
+            renderAfterClose = completeDialog.open || cancelDialog.open;
+            if (!renderAfterClose) render();
         } catch (error) {
+            if (version !== refreshVersion || busy) return;
             byId('simpleConnection').textContent = 'تعذر التحديث';
             byId('simpleConnection').className = 'simple-connection is-offline';
             tasksElement.setAttribute('aria-busy', 'false');
             notify(error.message || 'تعذر تحديث العمليات.', true);
         } finally {
-            window.clearTimeout(pollTimer);
-            pollTimer = window.setTimeout(refresh, pollSeconds * 1000);
+            if (version === refreshVersion) {
+                window.clearTimeout(pollTimer);
+                pollTimer = window.setTimeout(refresh, pollSeconds * 1000);
+            }
         }
     }
 
@@ -213,9 +279,17 @@
         selectedTask = task;
         byId('simpleCompleteTask').textContent =
             `العملية ${task.customId || task._id} · ${numberText(task.amount)} ج.م`;
-        byId('simpleExecutionNumber').value = '';
+        const bank = isBank(task);
+        const numberInput = byId('simpleExecutionNumber');
+        numberInput.value = '';
+        numberInput.hidden = bank;
+        numberInput.labels[0].hidden = bank;
+        completeDialog.querySelector('.simple-or').hidden = bank;
         byId('simpleProofInput').value = '';
         byId('simpleProofName').textContent = 'لم تُختر صورة';
+        byId('simpleProofHint').textContent = bank
+            ? 'صورة إثبات التحويل البنكي مطلوبة.'
+            : 'أرفق صورة التنفيذ أو أدخل رقم المنفذ.';
         completeDialog.showModal();
     }
 
@@ -241,18 +315,19 @@
     async function completeTask() {
         if (busy || !selectedTask) return;
         const task = selectedTask;
-        const executionNumber = byId('simpleExecutionNumber').value.trim();
+        const executionNumber = byId('simpleExecutionNumber').value.trim()
+            .replace(/[٠-٩]/g, (digit) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)));
         const file = byId('simpleProofInput').files[0];
         if (executionNumber && !/^[0-9]{3,11}$/.test(executionNumber)) {
             notify('رقم المنفذ يجب أن يتكون من 3 إلى 11 رقمًا.', true);
             return;
         }
-        if (!file && !executionNumber) {
-            notify('أرفق صورة التنفيذ أو أدخل رقم المنفذ.', true);
-            return;
-        }
         if (isBank(task) && !file) {
             notify('صورة إثبات التحويل البنكي مطلوبة.', true);
+            return;
+        }
+        if (!file && !executionNumber) {
+            notify('أرفق صورة التنفيذ أو أدخل رقم المنفذ.', true);
             return;
         }
         if (
@@ -270,6 +345,8 @@
                 executionNumber,
                 imageBase64,
             });
+            tasks = tasks.filter((item) => item._id !== task._id);
+            render();
             completeDialog.close();
             selectedTask = null;
             notify('تم تسجيل نجاح العملية.');
@@ -295,6 +372,8 @@
         byId('simpleConfirmCancel').disabled = true;
         try {
             await postAction(`/executor-portal/api/cancel-task/${encodeURIComponent(task._id)}`, { reason });
+            tasks = tasks.filter((item) => item._id !== task._id);
+            render();
             cancelDialog.close();
             selectedTask = null;
             notify('تم إلغاء العملية وفق المسار المعتمد.');
@@ -307,9 +386,16 @@
         }
     }
 
-    document
-        .querySelectorAll('[data-close-dialog]')
-        .forEach((node) => node.addEventListener('click', () => node.closest('dialog').close()));
+    for (const dialog of [completeDialog, cancelDialog]) {
+        dialog.addEventListener('cancel', (event) => { if (busy) event.preventDefault(); });
+        dialog.addEventListener('close', () => {
+            dialog.querySelector('.simple-feedback').hidden = true;
+            if (!busy && renderAfterClose) render();
+        });
+        for (const control of dialog.querySelectorAll('[data-close-dialog]')) {
+            control.addEventListener('click', () => { if (!busy) dialog.close(); });
+        }
+    }
     byId('simpleProofInput').addEventListener('change', (event) => {
         byId('simpleProofName').textContent = event.target.files[0]?.name || 'لم تُختر صورة';
     });
